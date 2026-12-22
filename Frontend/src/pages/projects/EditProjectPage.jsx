@@ -19,8 +19,8 @@ export default function EditProjectPage() {
     async function fetchProject() {
       try {
         setLoading(true);
-        const res = await axiosInstance.get(ENDPOINTS.PROJECT_DETAILS(id));
-        const p = res.data.data;
+        const res = await axiosInstance.get(ENDPOINTS.PROJECT(id));
+        const p = res.data;
         
         // Transform for form
         setDefaultValues({
@@ -31,9 +31,9 @@ export default function EditProjectPage() {
           priority: p.priority,
           startDate: p.startDate,
           endDate: p.endDate,
-          locationName: p.locationName,
-          lat: p.coordinates[0],
-          lng: p.coordinates[1]
+          locationName: p.location?.address || p.location?.roadName || '',
+          lat: p.location?.lat,
+          lng: p.location?.lng
         });
       } catch (err) {
         setError('Failed to load project details');
@@ -48,15 +48,19 @@ export default function EditProjectPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const payload = {
-        ...data,
-        coordinates: [data.lat, data.lng]
-      };
+      const { locationName, lat, lng, ...fields } = data;
+      const location = { lat, lng };
+      // Leave the stored address and road name alone unless the name was edited
+      if (locationName !== defaultValues.locationName) {
+        location.address = locationName;
+        location.roadName = locationName;
+      }
+      const payload = { ...fields, location };
       
-      await axiosInstance.put(ENDPOINTS.PROJECT_DETAILS(id), payload);
+      await axiosInstance.put(ENDPOINTS.PROJECT(id), payload);
       navigate(ROUTES.PROJECT_DETAILS(id));
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to update project');
+      setError(err.response?.data?.error?.message || err.response?.data?.message || 'Failed to update project');
       setSubmitting(false);
     }
   };

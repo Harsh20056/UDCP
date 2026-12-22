@@ -6,10 +6,11 @@ const { Op } = require('sequelize');
  * Response shape matches frontend mock: { data, total, page, limit }.
  */
 async function listAuditLogs(query) {
-  const { user, action, dateFrom, dateTo, page = 1, limit = 25 } = query;
+  const { user, action, targetId, dateFrom, dateTo, page = 1, limit = 25 } = query;
   const where = {};
 
   if (action) where.action = action;
+  if (targetId) where.target_id = targetId;
   if (dateFrom || dateTo) {
     where.created_at = {};
     if (dateFrom) where.created_at[Op.gte] = new Date(dateFrom);

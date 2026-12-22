@@ -450,7 +450,7 @@ export default function LandingPage() {
 
           <p className="text-lg text-slate-500 dark:text-slate-400 leading-relaxed max-w-md relative z-10">
             Eliminate duplicate excavation and inter-departmental conflict via real-time coordination.
-            <span className="block mt-2 font-medium text-slate-700 dark:text-slate-300">Under the aegis of Bhopal Municipal Corporation & Smart Cities Mission.</span>
+            <span className="block mt-2 font-medium text-slate-700 dark:text-slate-300">Built for cooperation between Bhopal Municipal Corporation and the city's departments.</span>
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3">

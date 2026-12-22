@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Search, Filter, Plus, MoreVertical, MapPin,
-  Calendar, DollarSign, User as UserIcon, LayoutGrid, List
+  Calendar, IndianRupee, User as UserIcon, LayoutGrid, List
 } from 'lucide-react';
 import { ROUTES } from '../../routes/routeConfig.js';
 import axiosInstance from '../../api/axiosInstance.js';
@@ -277,7 +277,7 @@ export default function ProjectsListPage() {
                       <span>{formatDate(project.startDate)} - {formatDate(project.endDate)}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <DollarSign className="w-4 h-4 text-slate-400" />
+                      <IndianRupee className="w-4 h-4 text-slate-400" />
                       <span>{formatCurrencyShort(project.budget)}</span>
                     </div>
                   </div>

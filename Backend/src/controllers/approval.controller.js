@@ -1,4 +1,4 @@
-const { Approval, Project, ProjectTimeline, AuditLog } = require('../models');
+const { Approval, Project, ProjectTimeline, User, AuditLog } = require('../models');
 const { transitionStatus } = require('../services/workflow.service');
 
 async function list(req, res, next) {
@@ -12,9 +12,27 @@ async function list(req, res, next) {
       include: [{
         model: Project,
         attributes: ['id', 'name', 'department', 'priority', 'status'],
-      }],
+      },
+      { model: User, as: 'submitter', attributes: ['name'] },
+      { model: User, as: 'reviewer', attributes: ['name'] }],
       order: [['created_at', 'DESC']],
     });
+
+    const timeline = await ProjectTimeline.findAll({
+      where: { project_id: approvals.map(a => a.project_id) },
+      order: [['created_at', 'ASC']],
+      raw: true,
+    });
+    const historyByProject = {};
+    for (const h of timeline) {
+      (historyByProject[h.project_id] ||= []).push({
+        stage: h.stage,
+        actor: h.actor,
+        action: h.action,
+        timestamp: h.created_at,
+        comment: h.comment,
+      });
+    }
 
     // Format to match frontend mock shape
     const data = approvals.map(a => {
@@ -27,11 +45,14 @@ async function list(req, res, next) {
         status: aj.status,
         priority: aj.Project ? aj.Project.priority : '',
         submittedBy: aj.submitted_by,
+        submittedByName: aj.submitter ? aj.submitter.name : null,
         submittedAt: aj.submitted_at,
         reviewedBy: aj.reviewed_by,
+        reviewedByName: aj.reviewer ? aj.reviewer.name : null,
         reviewedAt: aj.reviewed_at,
         comment: aj.comment,
         currentStage: aj.Project ? aj.Project.status : '',
+        history: historyByProject[aj.project_id] || [],
       };
     });
 
@@ -70,17 +91,17 @@ async function approve(req, res, next) {
       project.status = 'APPROVED';
       project.updated_at = new Date();
       await project.save();
-    }
 
-    // Add timeline entry
-    await ProjectTimeline.create({
-      project_id: projectId,
-      stage: 'APPROVED',
-      actor: req.user.name,
-      action: 'Approved',
-      comment,
-      changed_by_id: req.user.id,
-    });
+      // transitionStatus adds this entry itself when it succeeds
+      await ProjectTimeline.create({
+        project_id: projectId,
+        stage: 'APPROVED',
+        actor: req.user.name,
+        action: 'Approved',
+        comment,
+        changed_by_id: req.user.id,
+      });
+    }
 
     await AuditLog.create({
       user_id: req.user.id,
@@ -147,16 +168,17 @@ async function reject(req, res, next) {
       project.status = 'REJECTED';
       project.updated_at = new Date();
       await project.save();
-    }
 
-    await ProjectTimeline.create({
-      project_id: projectId,
-      stage: 'REJECTED',
-      actor: req.user.name,
-      action: 'Rejected',
-      comment,
-      changed_by_id: req.user.id,
-    });
+      // transitionStatus adds this entry itself when it succeeds
+      await ProjectTimeline.create({
+        project_id: projectId,
+        stage: 'REJECTED',
+        actor: req.user.name,
+        action: 'Rejected',
+        comment,
+        changed_by_id: req.user.id,
+      });
+    }
 
     await AuditLog.create({
       user_id: req.user.id,

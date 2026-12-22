@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  MapPin, Calendar, DollarSign, User, AlertTriangle, ArrowRight,
+  MapPin, Calendar, User, AlertTriangle, ArrowRight,
   CheckCircle, FileText, Clock, ChevronRight, Edit3, Trash2, Crosshair
 } from 'lucide-react';
 import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet';
@@ -14,10 +14,25 @@ import { can } from '../../utils/permissions.js';
 import StatusBadge from '../../components/common/StatusBadge.jsx';
 import PriorityTag from '../../components/common/PriorityTag.jsx';
 import DepartmentTag from '../../components/common/DepartmentTag.jsx';
+import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
 import { formatCurrencyShort, getInitials } from '../../utils/formatters.js';
 import { formatDate, timeAgo } from '../../utils/dateUtils.js';
 import { STATUS_TRANSITIONS, STATUS_CONFIG, MAP_CONFIG, RISK_CONFIG } from '../../config/constants.js';
+
+const STAGE_ORDER = Object.keys(STATUS_CONFIG);
+
+// One project's history, newest first: its workflow stages plus any edits.
+function buildActivity(project, timeline, edits) {
+  const entries = timeline.map(t => ({ stage: t.stage, actor: t.actor, text: t.action, timestamp: t.timestamp }));
+  if (!timeline.some(t => t.action === 'Project created')) {
+    entries.push({ stage: 'DRAFT', actor: '', text: 'Project created', timestamp: project.createdAt });
+  }
+  edits.forEach(e => entries.push({ stage: 'EDIT', actor: e.userName, text: 'Updated project details', timestamp: e.timestamp }));
+
+  return entries.sort((a, b) =>
+    new Date(b.timestamp) - new Date(a.timestamp) || STAGE_ORDER.indexOf(b.stage) - STAGE_ORDER.indexOf(a.stage));
+}
 
 export default function ProjectDetailsPage() {
   const { id } = useParams();
@@ -26,9 +41,12 @@ export default function ProjectDetailsPage() {
   
   const [project, setProject] = useState(null);
   const [conflicts, setConflicts] = useState([]);
-  const [auditLogs, setAuditLogs] = useState([]);
+  const [activity, setActivity] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
 
   useEffect(() => {
     async function fetchDetails() {
@@ -46,13 +64,14 @@ export default function ProjectDetailsPage() {
           setConflicts(related);
         }
 
-        // Fetch audit logs (fail-safe for non-admin users)
-        try {
-          const auditRes = await axiosInstance.get(ENDPOINTS.AUDIT_LOGS, { params: { targetId: id } });
-          setAuditLogs(auditRes.data.data || []);
-        } catch (e) {
-          setAuditLogs([]);
-        }
+        // Edits come from the audit log, which only admins can read
+        const [timelineRes, editsRes] = await Promise.allSettled([
+          axiosInstance.get(ENDPOINTS.PROJECT_TIMELINE(id)),
+          can(user, 'audit:view')
+            ? axiosInstance.get(ENDPOINTS.AUDIT_LOGS, { params: { targetId: id, action: 'PROJECT_UPDATED' } })
+            : null,
+        ]);
+        setActivity(buildActivity(projectData, timelineRes.value?.data || [], editsRes.value?.data.data || []));
 
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load project details');
@@ -61,7 +80,24 @@ export default function ProjectDetailsPage() {
       }
     }
     fetchDetails();
-  }, [id]);
+  }, [id, user]);
+
+  const closeDeleteDialog = () => {
+    setConfirmingDelete(false);
+    setDeleteError(null);
+  };
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await axiosInstance.delete(ENDPOINTS.PROJECT(id));
+      navigate(ROUTES.PROJECTS, { replace: true });
+    } catch (err) {
+      setDeleteError(err.response?.data?.error?.message || err.response?.data?.message || 'Failed to delete project');
+      setDeleting(false);
+    }
+  };
 
   if (loading) return <div className="min-h-[60vh] flex items-center justify-center"><LoadingSpinner /></div>;
   if (error || !project) return <div className="p-8 text-center text-red-500">{error || 'Project not found'}</div>;
@@ -89,6 +125,18 @@ export default function ProjectDetailsPage() {
   
   return (
     <div className="space-y-6">
+      {confirmingDelete && (
+        <ConfirmDialog
+          title="Delete this project?"
+          message={`"${project.name}" and its approval history will be permanently deleted. This can't be undone.`}
+          confirmLabel="Delete project"
+          busy={deleting}
+          error={deleteError}
+          onConfirm={handleDelete}
+          onCancel={closeDeleteDialog}
+        />
+      )}
+
       {/* Header & Breadcrumbs */}
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div className="min-w-0">
@@ -114,7 +162,7 @@ export default function ProjectDetailsPage() {
             </Link>
           )}
           {canDelete && (
-            <button className="inline-flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg text-sm font-semibold transition-colors">
+            <button type="button" onClick={() => setConfirmingDelete(true)} className="inline-flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg text-sm font-semibold transition-colors">
               <Trash2 className="w-4 h-4" /> Delete
             </button>
           )}
@@ -174,7 +222,7 @@ export default function ProjectDetailsPage() {
                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Location</p>
                 <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                   <MapPin className="w-4 h-4 text-slate-400" />
-                  {project.locationName}
+                  {project.location?.address || project.location?.roadName || 'Not specified'}
                 </div>
               </div>
             </div>
@@ -198,10 +246,10 @@ export default function ProjectDetailsPage() {
                   const isCurrent = project.status === step;
                   return (
                     <div key={step} className="flex flex-col items-center">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 mb-2 bg-white dark:bg-slate-900 transition-colors duration-300 ${
-                        isCurrent ? 'border-primary-600 text-primary-600 shadow-glow-blue' : 
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 mb-2 transition-colors duration-300 ${
+                        isCurrent ? 'border-primary-600 bg-white dark:bg-slate-900 text-primary-600 shadow-glow-blue' : 
                         isCompleted ? 'border-primary-600 bg-primary-600 text-white' : 
-                        'border-slate-200 dark:border-slate-700 text-slate-300'
+                        'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-300'
                       }`}>
                         <CheckCircle className="w-5 h-5" />
                       </div>
@@ -306,7 +354,7 @@ export default function ProjectDetailsPage() {
                   {conflicts.map(c => (
                     <li key={c.id} className="flex gap-2 text-sm text-slate-700 dark:text-slate-300">
                       <span className="text-red-500 shrink-0 mt-0.5">!</span>
-                      <span>{c.description}</span>
+                      <span>{c.locationDescription}</span>
                     </li>
                   ))}
                 </ul>
@@ -325,23 +373,23 @@ export default function ProjectDetailsPage() {
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Activity Log</h2>
             </div>
             
-            <div className="relative pl-3 space-y-6 before:absolute before:inset-y-2 before:left-3.5 before:w-px before:bg-slate-200 dark:bg-slate-600">
-              {auditLogs.length > 0 ? auditLogs.slice(0, 5).map((log, i) => (
-                <div key={log.id} className="relative flex gap-3">
+            <div className="relative pl-3 space-y-6 before:absolute before:inset-y-2 before:left-3.5 before:w-px before:bg-slate-200 dark:before:bg-slate-600">
+              {activity.length > 0 ? activity.slice(0, 10).map((entry, i) => (
+                <div key={i} className="relative flex gap-3">
                   {/* Dot */}
-                  <div className={`w-2 h-2 rounded-full absolute -left-[5px] top-1.5 ring-4 ring-white ${
-                    log.action.includes('CREATED') ? 'bg-blue-500' :
-                    log.action.includes('UPDATED') ? 'bg-amber-500' :
-                    log.action.includes('APPROVED') ? 'bg-green-500' :
-                    log.action.includes('CONFLICT') ? 'bg-red-500' : 'bg-slate-400'
+                  <div className={`w-2 h-2 rounded-full absolute -left-[5px] top-1.5 ring-4 ring-white dark:ring-slate-900 ${
+                    entry.text === 'Project created' ? 'bg-blue-500' :
+                    entry.stage === 'EDIT' ? 'bg-amber-500' :
+                    ['APPROVED', 'COMPLETED'].includes(entry.stage) ? 'bg-green-500' :
+                    ['CONFLICT_ANALYSIS', 'REJECTED'].includes(entry.stage) ? 'bg-red-500' : 'bg-slate-400'
                   }`} />
                   
                   <div className="pl-4">
                     <p className="text-sm text-slate-800 dark:text-slate-200 leading-snug">
-                      <span className="font-semibold">{log.userName}</span>{' '}
-                      <span dangerouslySetInnerHTML={{ __html: log.details }} />
+                      {entry.actor && <><span className="font-semibold">{entry.actor}</span>{' · '}</>}
+                      {entry.text}
                     </p>
-                    <p className="text-xs text-slate-400 mt-1">{timeAgo(log.timestamp)}</p>
+                    <p className="text-xs text-slate-400 mt-1">{timeAgo(entry.timestamp)}</p>
                   </div>
                 </div>
               )) : (

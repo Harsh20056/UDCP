@@ -575,6 +575,7 @@ export function setupMockAdapter() {
     const params = config.params || {};
     if (params.user)   filtered = filtered.filter(l => l.userId === params.user || l.userName.toLowerCase().includes(params.user.toLowerCase()));
     if (params.action) filtered = filtered.filter(l => l.action === params.action);
+    if (params.targetId) filtered = filtered.filter(l => l.resourceId === params.targetId);
     if (params.dateFrom) filtered = filtered.filter(l => new Date(l.timestamp) >= new Date(params.dateFrom));
     if (params.dateTo)   filtered = filtered.filter(l => new Date(l.timestamp) <= new Date(params.dateTo));
     return [200, paginate(filtered, params.page, params.limit || 25)];

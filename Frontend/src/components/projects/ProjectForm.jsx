@@ -91,7 +91,7 @@ export default function ProjectForm({ defaultValues, onSubmit, isSubmitting, onC
 
         {/* Budget */}
         <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Budget ($)</label>
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Budget (₹)</label>
           <input 
             type="number"
             {...register('budget', { valueAsNumber: true })} 

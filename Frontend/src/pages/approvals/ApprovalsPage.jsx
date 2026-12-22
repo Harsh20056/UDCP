@@ -74,6 +74,8 @@ export default function ApprovalsPage() {
             ...a,
             status: 'APPROVED',
             currentStage: 'APPROVED',
+            reviewedByName: user?.name,
+            reviewedAt: timestamp,
             comment,
             history: [
               ...(Array.isArray(a.history) ? a.history : []),
@@ -119,6 +121,8 @@ export default function ApprovalsPage() {
             ...a,
             status: 'REJECTED',
             currentStage: 'REJECTED',
+            reviewedByName: user?.name,
+            reviewedAt: timestamp,
             comment,
             history: [
               ...(Array.isArray(a.history) ? a.history : []),
@@ -168,7 +172,7 @@ export default function ApprovalsPage() {
   };
 
   // Stepper nodes configuration helper
-  const renderStepper = (history = [], currentStatus) => {
+  const renderStepper = (history = [], currentStatus, currentStage) => {
     const stages = [
       { key: 'SUBMITTED', label: 'Submitted' },
       { key: 'CONFLICT_ANALYSIS', label: 'Conflict Analysis' },
@@ -177,8 +181,11 @@ export default function ApprovalsPage() {
       { key: 'FINAL_STAGE', label: currentStatus === 'REJECTED' ? 'Rejected' : 'Approved' }
     ];
 
-    // Determine completion index of historical stages
-    const historyStages = history.map(h => h.stage);
+    // Furthest stage reached. Some projects skip stages, so everything before it counts as done.
+    const reached = Math.max(
+      0,
+      ...[currentStage, ...history.map(h => h.stage)].map(s => stages.findIndex(stage => stage.key === s)),
+    );
 
     return (
       <div className="w-full max-w-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 mt-2">
@@ -198,8 +205,8 @@ export default function ApprovalsPage() {
                 isCompleted = true;
               }
             } else {
-              isCompleted = historyStages.includes(stage.key);
-              isActive = !isCompleted && historyStages.length === idx;
+              isCompleted = currentStatus === 'APPROVED' || idx < reached || (currentStatus === 'REJECTED' && idx === reached);
+              isActive = !isCompleted && idx === reached;
             }
 
             return (
@@ -379,13 +386,13 @@ export default function ApprovalsPage() {
                       </div>
                       <div className="text-right">
                         <p className="text-[10px] font-semibold text-slate-400 leading-none">Submitted by</p>
-                        <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">Staff Officer</p>
+                        <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">{approval.submittedByName || 'Staff Officer'}</p>
                       </div>
                     </div>
                   </div>
 
                   {/* Progressive Stepper */}
-                  {renderStepper(approval.history, approval.status)}
+                  {renderStepper(approval.history, approval.status, approval.currentStage)}
 
                   {/* Conflict alert warnings box */}
                   {hasConflict && approval.status === 'PENDING' && (
@@ -410,7 +417,7 @@ export default function ApprovalsPage() {
                   {approval.comment && (
                     <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                       <strong>Review Note: </strong> {approval.comment}
-                      <p className="text-[10px] text-slate-400 mt-1">Reviewed by: {approval.reviewedBy || 'Approver'} at {new Date(approval.reviewedAt || approval.submittedAt).toLocaleDateString()}</p>
+                      <p className="text-[10px] text-slate-400 mt-1">Reviewed by: {approval.reviewedByName || 'Approver'} at {new Date(approval.reviewedAt || approval.submittedAt).toLocaleDateString()}</p>
                     </div>
                   )}
 

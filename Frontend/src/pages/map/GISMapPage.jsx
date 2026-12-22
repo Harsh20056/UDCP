@@ -514,8 +514,8 @@ export default function GISMapPage() {
             </div>
           </div>
           
-          <div className="p-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex gap-2">
-            {(deptFilters.length > 0 || statusFilters.length < 4 || searchQuery) && (
+          {(deptFilters.length > 0 || statusFilters.length < 4 || searchQuery) && (
+            <div className="p-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex gap-2">
               <button 
                 onClick={() => {
                   setDeptFilters([]);
@@ -526,12 +526,8 @@ export default function GISMapPage() {
               >
                 Reset
               </button>
-            )}
-            <button className="flex-[2] flex items-center justify-center gap-1.5 bg-white dark:bg-slate-950 border border-primary text-primary dark:text-primary-400 font-bold text-xs py-1.5 rounded-lg hover:bg-primary/5 dark:hover:bg-primary/10 transition-colors shadow-sm">
-              <Layers className="w-3.5 h-3.5" />
-              Draw Boundary
-            </button>
-          </div>
+            </div>
+          )}
         </div>
       )}
 

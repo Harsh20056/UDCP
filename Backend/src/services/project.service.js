@@ -316,11 +316,35 @@ async function updateProject(id, data) {
 }
 
 /**
- * Delete a project.
+ * Delete a project, along with its notifications and any conflict that no longer
+ * involves two projects. Its timeline and approvals go with it (ON DELETE CASCADE).
  */
 async function deleteProject(id) {
-  const existing = await getProjectById(id);
-  await sequelize.query('DELETE FROM projects WHERE id = :id', { replacements: { id } });
+  const { conflictIds } = await getProjectById(id);
+
+  await sequelize.transaction(async (transaction) => {
+    await sequelize.query('DELETE FROM notifications WHERE related_project_id = :id', { replacements: { id }, transaction });
+    await sequelize.query('DELETE FROM projects WHERE id = :id', { replacements: { id }, transaction });
+
+    for (const conflictId of conflictIds) {
+      const remaining = await sequelize.query(
+        'SELECT p.department FROM project_conflicts pc JOIN projects p ON p.id = pc.project_id WHERE pc.conflict_id = :conflictId',
+        { replacements: { conflictId }, type: Sequelize.QueryTypes.SELECT, transaction }
+      );
+
+      if (remaining.length < 2) {
+        await sequelize.query('DELETE FROM notifications WHERE related_conflict_id = :conflictId', { replacements: { conflictId }, transaction });
+        await sequelize.query('DELETE FROM conflicts WHERE id = :conflictId', { replacements: { conflictId }, transaction });
+      } else {
+        const departments = [...new Set(remaining.map(r => r.department))];
+        await sequelize.query(
+          'UPDATE conflicts SET departments_involved = CAST(:departments AS jsonb), updated_at = NOW() WHERE id = :conflictId',
+          { replacements: { conflictId, departments: JSON.stringify(departments) }, transaction }
+        );
+      }
+    }
+  });
+
   return { message: 'Project deleted.' };
 }
 
