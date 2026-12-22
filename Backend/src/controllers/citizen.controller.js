@@ -58,6 +58,24 @@ async function getPublicProjects(req, res, next) {
   }
 }
 
+// Headline totals for the public landing page (counts only, no project details)
+async function getPublicStats(req, res, next) {
+  try {
+    const [stats] = await sequelize.query(`
+      SELECT
+        COUNT(DISTINCT department)::int as "departments",
+        (COUNT(*) FILTER (WHERE status IN ('APPROVED', 'SCHEDULED', 'IN_PROGRESS')))::int as "activeProjects",
+        (COUNT(*) FILTER (WHERE status = 'COMPLETED'))::int as "completedProjects",
+        (SELECT COUNT(*) FROM conflicts)::int as "conflictsDetected"
+      FROM projects
+    `, { type: Sequelize.QueryTypes.SELECT });
+
+    return res.json(stats);
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function submitFeedback(req, res, next) {
   try {
     // Simulated — just acknowledge receipt
@@ -90,4 +108,4 @@ async function getEmailSmsLog(req, res, next) {
   }
 }
 
-module.exports = { getPublicProjects, submitFeedback, getEmailSmsLog };
+module.exports = { getPublicStats, getPublicProjects, submitFeedback, getEmailSmsLog };

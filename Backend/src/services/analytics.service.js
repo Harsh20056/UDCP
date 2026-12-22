@@ -27,37 +27,43 @@ async function getCompletionRate() {
     rate: d.total > 0 ? Math.round((parseInt(d.completed) / parseInt(d.total)) * 100) : 0,
   }));
 
-  // Monthly trend (last 7 months)
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
-  const trend = months.map((month, i) => ({
-    month,
-    rate: Math.round(overall * (0.6 + (i * 0.06))), // progressive improvement
-  }));
-
-  return { overall, trend, byDepartment };
+  return { overall, byDepartment };
 }
 
 /**
- * Conflict trend — monthly conflicts detected vs resolved.
+ * Conflicts detected and resolved per month over the last 12 months, plus all-time totals.
+ * Pass a department to count only the conflicts it is involved in.
  */
-async function getConflictTrend() {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
+async function getConflictTrend(department = null) {
+  const options = {
+    replacements: { dept: department ? JSON.stringify([department]) : null },
+    type: Sequelize.QueryTypes.SELECT,
+  };
+  const scope = department ? 'c.departments_involved @> :dept::jsonb' : 'TRUE';
 
-  // Get actual counts from DB
-  const totalConflicts = await sequelize.query(`SELECT COUNT(*) as total FROM conflicts`, { type: Sequelize.QueryTypes.SELECT });
-  const resolvedConflicts = await sequelize.query(`SELECT COUNT(*) as resolved FROM conflicts WHERE status = 'RESOLVED'`, { type: Sequelize.QueryTypes.SELECT });
+  const trend = await sequelize.query(`
+    SELECT
+      to_char(m.month, 'Mon') as month,
+      (SELECT COUNT(*) FROM conflicts c
+        WHERE ${scope} AND date_trunc('month', c.detected_at) = m.month)::int as conflicts,
+      (SELECT COUNT(*) FROM conflicts c
+        WHERE ${scope} AND c.status = 'RESOLVED' AND date_trunc('month', c.resolved_at) = m.month)::int as resolved
+    FROM generate_series(
+      date_trunc('month', NOW()) - INTERVAL '11 months',
+      date_trunc('month', NOW()),
+      INTERVAL '1 month'
+    ) as m(month)
+    ORDER BY m.month
+  `, options);
 
-  const total = parseInt(totalConflicts[0].total);
-  const resolved = parseInt(resolvedConflicts[0].resolved);
+  const [totals] = await sequelize.query(`
+    SELECT COUNT(*)::int as total,
+           (COUNT(*) FILTER (WHERE c.status = 'RESOLVED'))::int as resolved
+    FROM conflicts c
+    WHERE ${scope}
+  `, options);
 
-  // Generate realistic trend data
-  const trend = months.map((month, i) => ({
-    month,
-    conflicts: Math.max(3, Math.round(total * (0.8 + Math.random() * 0.4))),
-    resolved: Math.max(1, Math.round(resolved * (0.5 + Math.random() * 0.5) + i)),
-  }));
-
-  return { trend };
+  return { trend, total: totals.total, resolved: totals.resolved };
 }
 
 /**

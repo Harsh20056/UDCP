@@ -45,6 +45,7 @@ export const ENDPOINTS = {
   AUDIT_LOGS:            '/audit-logs',
 
   // Citizen
+  CITIZEN_STATS:         '/citizen/stats',
   CITIZEN_PROJECTS:      '/citizen/projects',
   CITIZEN_FEEDBACK:      '/citizen/feedback',
 };

@@ -14,7 +14,7 @@ import PriorityTag from '../../components/common/PriorityTag.jsx';
 import DepartmentTag from '../../components/common/DepartmentTag.jsx';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
 import { DEPARTMENT_LIST, STATUS_CONFIG, PRIORITY_CONFIG } from '../../config/constants.js';
-import { formatCurrencyShort } from '../../utils/formatters.js';
+import { formatCurrencyShort, getInitials } from '../../utils/formatters.js';
 import { formatDate } from '../../utils/dateUtils.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { can } from '../../utils/permissions.js';
@@ -27,7 +27,7 @@ export default function ProjectsListPage() {
   const [deptFilter, setDeptFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
-  const [viewMode, setViewMode] = useState('list'); // 'list' | 'grid'
+  const [viewMode, setViewMode] = useState(() => (window.innerWidth < 768 ? 'grid' : 'list')); // cards read better than a wide table on phones
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   
@@ -107,7 +107,7 @@ export default function ProjectsListPage() {
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col xl:flex-row gap-4 items-center justify-between">
+      <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col xl:flex-row gap-4 items-start xl:items-center justify-between">
         <div className="flex-1 w-full grid grid-cols-1 md:grid-cols-4 gap-4">
           {/* Search */}
           <div className="relative">
@@ -229,9 +229,9 @@ export default function ProjectsListPage() {
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
                           <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-600 flex items-center justify-center text-xs font-semibold text-slate-600 dark:text-slate-400 shrink-0">
-                            {project.createdBy ? project.createdBy.split(' ').map(n => n[0]).join('') : 'U'}
+                            {getInitials(project.assignedOfficer)}
                           </div>
-                          <span className="text-slate-700 dark:text-slate-300">{project.createdBy || 'Unknown'}</span>
+                          <span className="text-slate-700 dark:text-slate-300">{project.assignedOfficer || 'Unassigned'}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4 text-center">
@@ -249,7 +249,7 @@ export default function ProjectsListPage() {
             </table>
           </div>
         ) : (
-          <div className="p-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 bg-slate-50 dark:bg-slate-800/50">
+          <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 bg-slate-50 dark:bg-slate-800/50">
             {currentProjects.length === 0 ? (
               <div className="col-span-full py-12 text-center text-slate-500 dark:text-slate-400">
                 No projects found matching the selected filters.
@@ -289,7 +289,7 @@ export default function ProjectsListPage() {
 
         {/* Pagination Footer */}
         {totalPages > 1 && (
-          <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-between">
+          <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex flex-col sm:flex-row items-center justify-between gap-3">
             <span className="text-sm text-slate-500 dark:text-slate-400">
               Showing <span className="font-medium text-slate-900 dark:text-slate-100">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900 dark:text-slate-100">{Math.min(currentPage * itemsPerPage, totalItems)}</span> of <span className="font-medium text-slate-900 dark:text-slate-100">{totalItems}</span> projects
             </span>

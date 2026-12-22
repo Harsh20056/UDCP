@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance.js';
 import { ENDPOINTS } from '../../api/endpoints.js';
+import { useWorkCounts } from '../../context/WorkCountsContext.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
 import DepartmentTag from '../../components/common/DepartmentTag.jsx';
@@ -156,6 +157,8 @@ export default function ConflictsListPage() {
     });
   };
 
+  const { refreshCounts } = useWorkCounts();
+
   // Handle Resolve Action
   const handleResolveConflict = async (id) => {
     try {
@@ -165,6 +168,7 @@ export default function ConflictsListPage() {
       // Update local state
       setConflicts(prev => prev.map(c => c.id === id ? { ...c, status: 'RESOLVED' } : c));
       setSelectedConflict(prev => prev && prev.id === id ? { ...prev, status: 'RESOLVED' } : prev);
+      refreshCounts();
     } catch (err) {
       alert('Failed to resolve conflict. Please try again.');
     } finally {
@@ -238,7 +242,7 @@ export default function ConflictsListPage() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Conflict Detection</h1>
             <span className="bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900/30 px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1.5 animate-pulse-ring">
               <span className="w-1.5 h-1.5 rounded-full bg-red-600"></span>
@@ -253,9 +257,9 @@ export default function ConflictsListPage() {
 
       {/* Filter / Toolbar */}
       <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-        <div className="flex flex-wrap gap-2 items-center">
+        <div className="grid grid-cols-2 md:flex md:flex-wrap gap-2 items-center">
           {/* Search */}
-          <div className="relative min-w-[200px] md:w-64">
+          <div className="relative col-span-2 min-w-[200px] md:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
@@ -400,7 +404,7 @@ export default function ConflictsListPage() {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 20 }}
-              className="lg:col-span-5 xl:col-span-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-modal flex flex-col max-h-[calc(100vh-10rem)] sticky top-24 overflow-hidden"
+              className="fixed inset-x-0 top-16 bottom-0 z-20 lg:sticky lg:inset-x-auto lg:bottom-auto lg:top-24 lg:z-auto lg:max-h-[calc(100vh-10rem)] lg:col-span-5 xl:col-span-4 bg-white dark:bg-slate-900 lg:rounded-xl border border-slate-200 dark:border-slate-800 shadow-modal flex flex-col overflow-hidden"
             >
               {detailsLoading && !selectedConflict ? (
                 <div className="p-8 flex flex-col items-center justify-center min-h-[300px]">
@@ -410,13 +414,13 @@ export default function ConflictsListPage() {
               ) : selectedConflict ? (
                 <>
                   {/* Header */}
-                  <div className="p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex justify-between items-start">
-                    <div>
+                  <div className="p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex justify-between items-start gap-2">
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] font-bold text-red-600 dark:text-red-400 uppercase tracking-widest bg-red-50 dark:bg-red-950/20 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-900/30">
                           {selectedConflict.riskLevel} Conflict
                         </span>
-                        <span className="text-xs text-slate-400">#{selectedConflict.id}</span>
+                        <span className="text-xs text-slate-400 min-w-0 truncate">#{selectedConflict.id}</span>
                       </div>
                       <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mt-1.5 leading-tight">
                         {selectedConflict.roadName} Clash
@@ -467,8 +471,8 @@ export default function ConflictsListPage() {
                             }}
                           >
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-semibold text-slate-400">{proj.id}</span>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-semibold text-slate-400 min-w-0 truncate">{proj.id}</span>
                                 <DepartmentTag department={proj.department} size="xs" dot={false} />
                               </div>
                               <div className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate mt-1">

@@ -15,7 +15,7 @@ import StatusBadge from '../../components/common/StatusBadge.jsx';
 import PriorityTag from '../../components/common/PriorityTag.jsx';
 import DepartmentTag from '../../components/common/DepartmentTag.jsx';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
-import { formatCurrencyShort } from '../../utils/formatters.js';
+import { formatCurrencyShort, getInitials } from '../../utils/formatters.js';
 import { formatDate, timeAgo } from '../../utils/dateUtils.js';
 import { STATUS_TRANSITIONS, STATUS_CONFIG, MAP_CONFIG, RISK_CONFIG } from '../../config/constants.js';
 
@@ -81,6 +81,7 @@ export default function ProjectDetailsPage() {
   const riskColor = maxRisk >= 85 ? '#EF4444' : maxRisk >= 60 ? '#F97316' : maxRisk >= 30 ? '#F59E0B' : '#10B981';
   
   // Timeline steps based on current status
+  const budgetPercent = project.budget > 0 ? Math.round((project.budgetUtilized / project.budget) * 100) : 0;
   const allStatuses = Object.keys(STATUS_CONFIG);
   const currentIndex = allStatuses.indexOf(project.status);
   // Simplify steps for visual presentation
@@ -90,15 +91,15 @@ export default function ProjectDetailsPage() {
     <div className="space-y-6">
       {/* Header & Breadcrumbs */}
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <nav className="flex items-center text-sm text-slate-500 dark:text-slate-400 mb-2">
             <Link to={ROUTES.PROJECTS} className="hover:text-primary-600 transition-colors">Projects</Link>
             <ChevronRight className="w-4 h-4 mx-1 text-slate-400" />
             <span className="text-slate-800 dark:text-slate-200 font-medium truncate max-w-[200px]">{project.name}</span>
           </nav>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">{project.name}</h1>
-            <span className="text-sm font-medium text-slate-400 mt-2">ID: {project.id}</span>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">{project.name}</h1>
+            <span className="block text-xs font-medium text-slate-400 mt-1 break-all">ID: {project.id}</span>
           </div>
           <div className="flex items-center gap-3 mt-4">
             <StatusBadge status={project.status} />
@@ -120,12 +121,12 @@ export default function ProjectDetailsPage() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column (Main content) */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 min-w-0 space-y-6">
           
           {/* Project Overview Card */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-6">
             <div className="flex items-center gap-2 mb-4">
               <FileText className="w-5 h-5 text-primary-600" />
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Project Overview</h2>
@@ -147,18 +148,18 @@ export default function ProjectDetailsPage() {
                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Budget Utilized</p>
                 <div className="flex items-center gap-2">
                   <div className="flex-1 bg-slate-100 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
-                    <div className="h-full bg-primary-600 rounded-full" style={{ width: `${project.progressPercent}%` }} />
+                    <div className="h-full bg-primary-600 rounded-full" style={{ width: `${Math.min(budgetPercent, 100)}%` }} />
                   </div>
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">{project.progressPercent}%</span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">{budgetPercent}%</span>
                 </div>
               </div>
               <div>
                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Assigned Officer</p>
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    {project.createdBy ? project.createdBy.charAt(0) : 'U'}
+                    {getInitials(project.assignedOfficer)}
                   </div>
-                  <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{project.createdBy || 'Unknown'}</span>
+                  <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{project.assignedOfficer || 'Unassigned'}</span>
                 </div>
               </div>
               <div>
@@ -180,10 +181,10 @@ export default function ProjectDetailsPage() {
           </div>
 
           {/* Project Timeline Card */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-6 overflow-x-auto">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-6">Project Timeline</h2>
             
-            <div className="relative">
+            <div className="relative min-w-[640px]">
               {/* Connecting Line */}
               <div className="absolute top-5 left-8 right-8 h-0.5 bg-slate-100 dark:bg-slate-700 z-0"></div>
               <div 

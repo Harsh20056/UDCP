@@ -532,6 +532,8 @@ export function setupMockAdapter() {
         { month: 'May', conflicts: 7, resolved: 6 }, { month: 'Jun', conflicts: 6, resolved: 4 },
         { month: 'Jul', conflicts: 5, resolved: 1 },
       ],
+      total: 60,
+      resolved: 41,
     }];
   });
 
@@ -579,6 +581,15 @@ export function setupMockAdapter() {
   });
 
   // ─── CITIZEN ─────────────────────────────────────────────────────────────
+
+  mock.onGet('/citizen/stats').reply(() => {
+    return [200, {
+      departments: new Set(projects.map(p => p.department)).size,
+      activeProjects: projects.filter(p => ['APPROVED', 'SCHEDULED', 'IN_PROGRESS'].includes(p.status)).length,
+      completedProjects: projects.filter(p => p.status === 'COMPLETED').length,
+      conflictsDetected: conflicts.length,
+    }];
+  });
 
   mock.onGet('/citizen/projects').reply((config) => {
     const params = config.params || {};

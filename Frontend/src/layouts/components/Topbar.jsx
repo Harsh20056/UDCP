@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { Search, Bell, Moon, Sun, ChevronDown, LogOut, User, Settings } from 'lucide-react';
+import { Search, Bell, Menu, Moon, Sun, ChevronDown, LogOut, User, Settings } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useNotifications } from '../../hooks/useNotifications.js';
 import { useContext } from 'react';
@@ -10,7 +10,7 @@ import { getInitials } from '../../utils/formatters.js';
 import { timeAgo } from '../../utils/dateUtils.js';
 import { cn } from '../../lib/utils.js';
 
-export default function Topbar({ title = 'Operations Dashboard' }) {
+export default function Topbar({ title = 'Operations Dashboard', onMenuClick }) {
   const { user, logout } = useAuth();
   const { isDark, toggle: toggleTheme } = useContext(ThemeContext);
   const { notifications, unreadCount, markAllAsRead } = useNotifications();
@@ -52,12 +52,22 @@ export default function Topbar({ title = 'Operations Dashboard' }) {
   const recentNotifs = notifications.slice(0, 5);
 
   return (
-    <header className="fixed top-0 left-60 right-0 h-16 bg-white dark:bg-slate-900 dark:bg-gray-900 border-b border-slate-200 dark:border-slate-700 dark:border-gray-700 z-topbar flex items-center px-6 gap-4 shadow-topbar">
+    <header className="fixed top-0 left-0 lg:left-60 right-0 h-16 bg-white dark:bg-slate-900 dark:bg-gray-900 border-b border-slate-200 dark:border-slate-700 dark:border-gray-700 z-topbar flex items-center px-3 sm:px-6 gap-2 sm:gap-4 shadow-topbar">
+      {/* ── Menu button (below lg) ── */}
+      <button
+        type="button"
+        onClick={onMenuClick}
+        className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-gray-700 transition-colors flex-shrink-0 lg:hidden"
+        aria-label="Open menu"
+      >
+        <Menu className="w-5 h-5" />
+      </button>
+
       {/* ── Page title ── */}
       <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 dark:text-white tracking-tight flex-shrink-0 hidden lg:block">{title}</h2>
 
       {/* ── Search ── */}
-      <div className="flex-1 max-w-md mx-auto lg:mx-0 lg:ml-6">
+      <div className="flex-1 min-w-0 max-w-md mx-auto lg:mx-0 lg:ml-6">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
@@ -84,10 +94,10 @@ export default function Topbar({ title = 'Operations Dashboard' }) {
         </div>
       </div>
 
-      <div className="flex-1" />
+      <div className="hidden lg:block flex-1" />
 
       {/* ── Right controls ── */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
         {/* Notification Bell */}
         <div className="relative" ref={notifRef}>
           <button
@@ -105,7 +115,7 @@ export default function Topbar({ title = 'Operations Dashboard' }) {
 
           {/* Notification dropdown */}
           {showNotifs && (
-            <div className="absolute right-0 top-full mt-2 w-80 bg-white dark:bg-slate-900 dark:bg-gray-800 rounded-xl shadow-modal border border-slate-200 dark:border-slate-700 dark:border-gray-700 z-50 animate-slide-up">
+            <div className="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-full mt-2 sm:w-80 bg-white dark:bg-slate-900 dark:bg-gray-800 rounded-xl shadow-modal border border-slate-200 dark:border-slate-700 dark:border-gray-700 z-50 animate-slide-up">
               <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-700 dark:border-gray-700">
                 <h3 className="font-semibold text-sm text-slate-900 dark:text-slate-100 dark:text-white">Notifications</h3>
                 <div className="flex items-center gap-2">

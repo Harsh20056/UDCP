@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
-  TrendingUp, TrendingDown, Clock, ShieldAlert, Award, 
+  ShieldAlert, Award, 
   IndianRupee, AlertCircle, BarChart3, PieChart as PieIcon, LineChart as LineIcon, Activity 
 } from 'lucide-react';
 import {
@@ -107,13 +107,16 @@ export default function AnalyticsPage() {
     return null;
   };
 
+  // The API returns full department names; the charts label and match on short ones
+  const withShortDept = (rows = []) => rows.map(r => ({ ...r, dept: getShortDept(r.dept) || r.dept }));
+
   const shortDept = user && user.department && user.role !== 'admin' && user.role !== 'approver'
     ? getShortDept(user.department)
     : null;
 
   // 1. Overall Completion calculations
   let overallCompletion = completionData?.overall || 0;
-  let completionByDept = completionData?.byDepartment || [];
+  let completionByDept = withShortDept(completionData?.byDepartment);
 
   if (shortDept) {
     const matchedDept = completionByDept.find(d => d.dept === shortDept);
@@ -132,7 +135,7 @@ export default function AnalyticsPage() {
   let overallBudget = budgetData?.totalBudget || 0;
   let overallUtilized = budgetData?.totalUtilized || 0;
   let budgetUtilizationPercent = budgetData?.utilizationPercent || 0;
-  let budgetByDept = budgetData?.byDepartment || [];
+  let budgetByDept = withShortDept(budgetData?.byDepartment);
 
   if (shortDept) {
     const matchedBudget = budgetByDept.find(b => b.dept === shortDept);
@@ -144,19 +147,14 @@ export default function AnalyticsPage() {
   }
 
   // 3. Department Project Operations
-  let performanceByDept = deptPerformance?.departments || [];
+  let performanceByDept = withShortDept(deptPerformance?.departments);
 
-  // 4. Conflict Trend
-  const conflictTrend = conflictData?.trend ? conflictData.trend.map(t => {
-    if (shortDept) {
-      return {
-        ...t,
-        conflicts: Math.max(1, Math.round(t.conflicts * 0.25)),
-        resolved: Math.max(0, Math.round(t.resolved * 0.25))
-      };
-    }
-    return t;
-  }) : [];
+  // 4. Conflict trend and resolution rate (the API already scopes these to the user's department)
+  const conflictTrend = conflictData?.trend || [];
+  const totalConflicts = conflictData?.total || 0;
+  const resolvedConflicts = conflictData?.resolved || 0;
+  const activeConflicts = totalConflicts - resolvedConflicts;
+  const resolutionRate = totalConflicts > 0 ? `${Math.round((resolvedConflicts / totalConflicts) * 100)}%` : '–';
 
   return (
     <div className="space-y-6">
@@ -187,15 +185,9 @@ export default function AnalyticsPage() {
         {/* Conflict Mitigation Rate */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-card flex items-center justify-between">
           <div className="space-y-1">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Conflict Mitigation Rate</p>
-            <div className="flex items-center gap-2">
-              <p className="text-3xl font-black text-slate-800 dark:text-slate-100">88%</p>
-              <span className="text-[10px] bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded font-bold flex items-center gap-0.5">
-                <TrendingUp className="w-3 h-3" />
-                +12%
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-500">Conflicts resolved before excavation start</p>
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Conflicts Resolved</p>
+            <p className="text-3xl font-black text-slate-800 dark:text-slate-100">{resolutionRate}</p>
+            <p className="text-[10px] text-slate-500">{resolvedConflicts} of {totalConflicts} detected conflicts resolved</p>
           </div>
           <div className="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-950/20 flex items-center justify-center">
             <Activity className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
@@ -270,7 +262,7 @@ export default function AnalyticsPage() {
                   margin={{ top: 0, right: 10, left: -20, bottom: 0 }}
                 >
                   <XAxis type="number" domain={[0, 100]} hide />
-                  <YAxis dataKey="dept" type="category" style={{ fontSize: '10px', fill: '#94A3B8' }} width={45} />
+                  <YAxis dataKey="dept" type="category" style={{ fontSize: '10px', fill: '#94A3B8' }} width={75} interval={0} />
                   <Tooltip content={<CustomTooltip formatter={(val) => `${val}%`} />} />
                   <Bar dataKey="rate" radius={[0, 4, 4, 0]} barSize={8}>
                     {completionByDept.map((entry, index) => {
@@ -303,11 +295,11 @@ export default function AnalyticsPage() {
                 <LineIcon className="w-4 h-4 text-primary" />
                 <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">Conflict Trend Over Time</h3>
               </div>
-              <p className="text-2xs text-slate-400 mt-0.5">Correlation of monthly detected vs. successfully resolved spatial overlaps</p>
+              <p className="text-2xs text-slate-400 mt-0.5">Conflicts detected and resolved each month, last 12 months</p>
             </div>
-            <span className="bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-0.5 border border-red-100 dark:border-red-900/30">
-              <TrendingDown className="w-3.5 h-3.5" />
-              -12% this month
+            <span className="bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 whitespace-nowrap border border-red-100 dark:border-red-900/30">
+              <ShieldAlert className="w-3.5 h-3.5" />
+              {activeConflicts} active
             </span>
           </div>
 
@@ -329,7 +321,7 @@ export default function AnalyticsPage() {
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" className="dark:stroke-slate-800" />
                 <XAxis dataKey="month" style={{ fontSize: '10px', fill: '#94A3B8' }} />
-                <YAxis style={{ fontSize: '10px', fill: '#94A3B8' }} />
+                <YAxis allowDecimals={false} style={{ fontSize: '10px', fill: '#94A3B8' }} />
                 <Tooltip content={<CustomTooltip />} />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
                 <Area type="monotone" name="Conflicts Detected" dataKey="conflicts" stroke="#DC2626" strokeWidth={2} fillOpacity={1} fill="url(#colorConflicts)" />

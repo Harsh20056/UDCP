@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -8,6 +8,8 @@ import {
   AlertTriangle, FileText, Moon, Sun,
 } from 'lucide-react';
 import { ThemeContext } from '../../context/ThemeContext.jsx';
+import axiosInstance from '../../api/axiosInstance.js';
+import { ENDPOINTS } from '../../api/endpoints.js';
 import { ROUTES } from '../../routes/routeConfig.js';
 
 // ── GIS Map Illustration (SVG, matches the reference) ──────────────────────
@@ -254,10 +256,10 @@ const FEATURES = [
 
 // ── Stats strip ─────────────────────────────────────────────────────────────
 const STATS = [
-  { value: '7', label: 'Departments' },
-  { value: '20+', label: 'Active Projects' },
-  { value: '92%', label: 'Conflict Detection Rate' },
-  { value: '40%', label: 'Cost Savings' },
+  { key: 'departments',       label: 'Departments' },
+  { key: 'activeProjects',    label: 'Active Projects' },
+  { key: 'conflictsDetected', label: 'Conflicts Detected' },
+  { key: 'completedProjects', label: 'Projects Completed' },
 ];
 
 const WORKFLOW_STEPS = [
@@ -344,6 +346,15 @@ const item = {
 
 export default function LandingPage() {
   const { isDark, toggle: toggleTheme } = useContext(ThemeContext);
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    // Long timeout: a sleeping free-tier backend can take a while to wake up
+    axiosInstance.get(ENDPOINTS.CITIZEN_STATS, { timeout: 90000 })
+      .then(res => setStats(res.data))
+      .catch(() => {}); // the stats just stay as dashes
+  }, []);
+
   return (
     <div className="min-h-screen bg-white dark:bg-slate-900 font-sans">
       {/* ── Navbar ── */}
@@ -354,7 +365,7 @@ export default function LandingPage() {
           <div className="w-1/3 bg-white dark:bg-slate-900"></div>
           <div className="w-1/3 bg-[#138808]"></div>
         </div>
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-6">
           {/* Logo */}
           <Link to={ROUTES.HOME} className="flex items-center gap-2">
             <div className="flex items-center gap-1">
@@ -388,7 +399,7 @@ export default function LandingPage() {
           </nav>
 
           {/* CTA */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {/* Dark mode toggle */}
             <button
               onClick={toggleTheme}
@@ -400,13 +411,13 @@ export default function LandingPage() {
 
             <Link
               to={ROUTES.LOGIN}
-              className="px-4 py-2 rounded-lg border border-primary-700 text-primary-700 text-sm font-semibold hover:bg-primary-50 transition-colors"
+              className="px-3 sm:px-4 py-2 whitespace-nowrap rounded-lg border border-primary-700 text-primary-700 text-sm font-semibold hover:bg-primary-50 transition-colors"
             >
               Log In
             </Link>
             <Link
               to={ROUTES.REGISTER}
-              className="px-4 py-2 rounded-lg bg-primary-700 text-white text-sm font-semibold hover:bg-primary-600 transition-colors shadow-sm"
+              className="px-3 sm:px-4 py-2 whitespace-nowrap rounded-lg bg-primary-700 text-white text-sm font-semibold hover:bg-primary-600 transition-colors shadow-sm"
             >
               Get Started
             </Link>
@@ -461,8 +472,8 @@ export default function LandingPage() {
           {/* Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-100 dark:border-slate-700">
             {STATS.map(stat => (
-              <div key={stat.label}>
-                <p className="text-2xl font-black text-primary-700">{stat.value}</p>
+              <div key={stat.key}>
+                <p className="text-2xl font-black text-primary-700">{stats?.[stat.key] ?? '–'}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{stat.label}</p>
               </div>
             ))}
@@ -517,7 +528,7 @@ export default function LandingPage() {
               className="absolute bottom-4 left-4 bg-white dark:bg-slate-900 rounded-lg shadow-card border border-green-100 px-3 py-2 flex items-center gap-2"
             >
               <span className="w-2 h-2 rounded-full bg-green-500" />
-              <span className="text-xs font-semibold text-green-600">3 Projects Active</span>
+              <span className="text-xs font-semibold text-green-600">{stats ? `${stats.activeProjects} Projects Active` : 'Projects Active'}</span>
             </motion.div>
           </div>
         </motion.div>

@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance.js';
 import { ENDPOINTS } from '../../api/endpoints.js';
+import { useWorkCounts } from '../../context/WorkCountsContext.jsx';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
 import DepartmentTag from '../../components/common/DepartmentTag.jsx';
 import { RISK_CONFIG } from '../../config/constants.js';
@@ -83,11 +84,14 @@ export default function ConflictDetailsPage() {
     fetchConflict();
   }, [id]);
 
+  const { refreshCounts } = useWorkCounts();
+
   const handleResolveConflict = async () => {
     try {
       setActionLoading(true);
       await axiosInstance.post(ENDPOINTS.CONFLICT_RESOLVE(id));
       setConflict(prev => prev ? { ...prev, status: 'RESOLVED' } : null);
+      refreshCounts();
     } catch (err) {
       alert('Failed to resolve conflict. Please try again.');
     } finally {

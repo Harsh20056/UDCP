@@ -92,7 +92,7 @@ export default function GISMapPage() {
   const [deptFilters, setDeptFilters] = useState([]); // Empty means all
 
   // UI state toggles
-  const [showLayers, setShowLayers] = useState(true);
+  const [showLayers, setShowLayers] = useState(() => window.innerWidth >= 1024); // starts closed on small screens so the map is visible
   const [showLegend, setShowLegend] = useState(false);
 
   // Bhopal Center Fallback coordinates extractor
@@ -383,7 +383,7 @@ export default function GISMapPage() {
           {/* Map Controls Floating Overlay (Inside Map z-index space) */}
           <div className={cn(
             "absolute top-4 z-[1000] flex flex-col gap-2 transition-all duration-300 pointer-events-none",
-            isDrawerOpen ? "right-[376px]" : "right-4"
+            isDrawerOpen ? "right-4 sm:right-[376px]" : "right-4"
           )}>
             <ZoomControl />
             <button 
@@ -418,14 +418,14 @@ export default function GISMapPage() {
       </div>
 
       {/* ─── Floating UI: Search/Filter Box (Top Left) ─── */}
-      <div className="absolute top-4 left-4 z-[1000] w-80 shadow-md border border-slate-200 dark:border-slate-850 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm p-1.5 flex items-center gap-1.5">
+      <div className="absolute top-4 left-4 right-16 sm:right-auto z-[1000] sm:w-80 shadow-md border border-slate-200 dark:border-slate-850 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm p-1.5 flex items-center gap-1.5">
         <Search className="w-4 h-4 text-slate-400 ml-2" />
         <input 
           type="text" 
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search location or project ID..."
-          className="flex-1 bg-transparent border-none text-xs focus:outline-none focus:ring-0 p-0 text-slate-800 dark:text-slate-100 placeholder-slate-400"
+          className="flex-1 min-w-0 bg-transparent border-none text-xs focus:outline-none focus:ring-0 p-0 text-slate-800 dark:text-slate-100 placeholder-slate-400"
         />
         {searchQuery && (
           <button onClick={() => setSearchQuery('')} className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
@@ -449,7 +449,7 @@ export default function GISMapPage() {
 
       {/* ─── Floating UI: Left Side Filters Panel ─── */}
       {showLayers && (
-        <div className="absolute top-18 left-4 z-[1000] w-64 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm rounded-2xl shadow-md border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col transition-all">
+        <div className="absolute top-18 left-4 z-[1000] w-64 max-h-[calc(100%-5.5rem)] bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm rounded-2xl shadow-md border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col transition-all">
           <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/40">
             <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2">
               <Layers className="w-4 h-4 text-primary" />
@@ -460,7 +460,7 @@ export default function GISMapPage() {
             </button>
           </div>
           
-          <div className="p-4 flex flex-col gap-4">
+          <div className="p-4 flex flex-col gap-4 overflow-y-auto">
             {/* Status Checkboxes */}
             <div>
               <label className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2.5 block">Status</label>
@@ -537,7 +537,7 @@ export default function GISMapPage() {
 
       {/* ─── Slide-in Drawer (Right Side) ─── */}
       <div className={cn(
-        "absolute top-0 right-0 h-full w-[360px] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl z-[1010] flex flex-col transition-transform duration-300 ease-in-out",
+        "absolute top-0 right-0 h-full w-full sm:w-[360px] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl z-[1010] flex flex-col transition-transform duration-300 ease-in-out",
         isDrawerOpen ? "translate-x-0" : "translate-x-full"
       )}>
         {/* Drawer Header */}

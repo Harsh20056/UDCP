@@ -16,14 +16,14 @@ export default function CitizenLayout() {
             <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center">
               <Building2 className="w-4 h-4 text-white" />
             </div>
-            <div>
+            <div className="flex flex-col sm:block leading-tight whitespace-nowrap">
               <span className="font-bold text-primary text-sm">UDCP</span>
-              <span className="text-slate-400 text-xs ml-1.5">Citizen Portal</span>
+              <span className="text-slate-400 text-[10px] sm:text-xs sm:ml-1.5">Citizen Portal</span>
             </div>
           </Link>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 whitespace-nowrap">
             <Link to={ROUTES.CITIZEN_FEEDBACK} className="text-sm text-primary hover:text-primary/80 font-medium">
-              Submit Feedback
+              <span className="hidden sm:inline">Submit </span>Feedback
             </Link>
 
             {/* Dark mode toggle */}

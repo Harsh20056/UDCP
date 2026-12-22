@@ -125,7 +125,7 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Notifications</h1>
@@ -152,7 +152,7 @@ export default function NotificationsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-2 border-b border-slate-200 dark:border-slate-800 pb-px">
+      <div className="flex space-x-2 border-b border-slate-200 dark:border-slate-800 pb-px overflow-x-auto no-scrollbar">
         {['ALL', 'UNREAD', 'APPROVALS', 'CONFLICTS', 'DEADLINES'].map(tab => {
           const isActive = activeTab === tab;
           const count = scopedNotifications.filter(n => {
@@ -168,7 +168,7 @@ export default function NotificationsPage() {
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 border-b-2 font-semibold text-sm transition-colors relative ${
+              className={`px-3 sm:px-4 py-2 border-b-2 font-semibold text-sm whitespace-nowrap flex-shrink-0 transition-colors relative ${
                 isActive 
                   ? 'border-primary text-primary dark:text-primary-400' 
                   : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'

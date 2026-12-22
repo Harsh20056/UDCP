@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import axiosInstance from '../../api/axiosInstance.js';
 import { ENDPOINTS } from '../../api/endpoints.js';
+import { useWorkCounts } from '../../context/WorkCountsContext.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useNotifications } from '../../hooks/useNotifications.js';
 import { ROUTES } from '../../routes/routeConfig.js';
@@ -37,16 +38,16 @@ function StatCard({ label, value, icon: Icon, iconBg, iconColor, sub, subIcon: S
       variants={fadeUp}
       initial="hidden"
       animate="show"
-      className={`bg-white dark:bg-slate-900 rounded-xl border shadow-card p-5 flex flex-col gap-3 ${
+      className={`bg-white dark:bg-slate-900 rounded-xl border shadow-card p-4 sm:p-5 flex flex-col gap-3 ${
         highlight ? 'border-red-300' : 'border-slate-200 dark:border-slate-700'
       }`}
     >
-      <div className="flex items-start justify-between">
-        <div>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{label}</p>
           <p className="text-4xl font-black text-slate-900 dark:text-slate-100 mt-1 leading-none">{value}</p>
         </div>
-        <div className={`w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center flex-shrink-0`}>
+        <div className={`hidden sm:flex w-10 h-10 rounded-xl ${iconBg} items-center justify-center flex-shrink-0`}>
           <Icon className={`w-5 h-5 ${iconColor}`} />
         </div>
       </div>
@@ -82,6 +83,7 @@ const NOTIF_ICONS = {
 export default function DashboardPage() {
   const { user } = useAuth();
   const { notifications } = useNotifications();
+  const { activeConflicts, pendingApprovals } = useWorkCounts();
   const navigate = useNavigate();
 
   // State for projects data
@@ -112,20 +114,24 @@ export default function DashboardPage() {
     ? projects.filter(p => p.department === user.department)
     : projects;
 
-  const activeCount  = filteredProjects.filter(p => ['IN_PROGRESS','SCHEDULED','APPROVED','DEPT_NOTIFIED'].includes(p.status)).length;
-  const conflictCount = filteredProjects.filter(p => p.conflictIds && p.conflictIds.length > 0).length;
+  const activeCount  = filteredProjects.filter(p => ['IN_PROGRESS','SCHEDULED','APPROVED'].includes(p.status)).length;
   const completedCount = filteredProjects.filter(p => p.status === 'COMPLETED').length;
   const draftCount   = filteredProjects.filter(p => p.status === 'DRAFT').length;
   const inProgressCount = filteredProjects.filter(p => p.status === 'IN_PROGRESS').length;
-  const reviewCount  = filteredProjects.filter(p => ['UNDER_REVIEW','SUBMITTED','CONFLICT_ANALYSIS'].includes(p.status)).length;
+  const reviewCount  = filteredProjects.filter(p => ['SUBMITTED','CONFLICT_ANALYSIS','DEPT_NOTIFIED','UNDER_REVIEW'].includes(p.status)).length;
 
-  // Donut data
+  const plannedCount = filteredProjects.filter(p => ['APPROVED','SCHEDULED'].includes(p.status)).length;
+  const rejectedCount = filteredProjects.filter(p => p.status === 'REJECTED').length;
+
+  // Donut data — every project falls in exactly one slice, so slices add up to the total
   const donutData = [
     { name: 'In Progress', value: inProgressCount,   color: '#1668B8' },
-    { name: 'Planning',    value: draftCount + reviewCount, color: '#3B82F6' },
+    { name: 'Approved / Scheduled', value: plannedCount, color: '#60A5FA' },
     { name: 'Under Review',value: reviewCount,        color: '#F59E0B' },
     { name: 'Completed',   value: completedCount,     color: '#10B981' },
-  ];
+    { name: 'Draft',       value: draftCount,         color: '#94A3B8' },
+    { name: 'Rejected',    value: rejectedCount,      color: '#EF4444' },
+  ].filter(d => d.value > 0);
 
   // Department activity bar data
   const deptActivity = Object.entries(DEPARTMENT_COLORS)
@@ -165,14 +171,14 @@ export default function DashboardPage() {
       icon: FolderOpen,
       iconBg: 'bg-blue-50',
       iconColor: 'text-blue-600',
-      sub: '+12% vs last month',
+      sub: `${inProgressCount} in progress`,
       SubIcon: TrendingUp,
       subColor: 'text-green-600',
       highlight: false,
     },
     {
       label: 'Pending Approvals',
-      value: reviewCount,
+      value: pendingApprovals ?? reviewCount,
       icon: CheckSquare,
       iconBg: 'bg-amber-50',
       iconColor: 'text-amber-500',
@@ -182,15 +188,15 @@ export default function DashboardPage() {
       highlight: false,
     },
     {
-      label: 'Conflicts Detected',
-      value: conflictCount,
+      label: 'Active Conflicts',
+      value: activeConflicts ?? '–',
       icon: AlertTriangle,
       iconBg: 'bg-red-50',
       iconColor: 'text-red-500',
-      sub: 'High Priority',
+      sub: activeConflicts ? 'Needs resolution' : null,
       SubIcon: TriangleAlert,
       subColor: 'text-red-500',
-      highlight: true,
+      highlight: activeConflicts > 0,
     },
     {
       label: 'Departments Active',
@@ -222,7 +228,7 @@ export default function DashboardPage() {
           </div>
 
       {/* ── Charts row ─────────────────────────────────────────────────────── */}
-      <div className="grid lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Project Status Donut */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -236,7 +242,7 @@ export default function DashboardPage() {
               <MoreVertical className="w-4 h-4" />
             </button>
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-col sm:flex-row items-center gap-6">
             {/* Donut */}
             <div className="relative w-44 h-44 flex-shrink-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -269,7 +275,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Legend */}
-            <div className="flex-1 space-y-2.5">
+            <div className="w-full sm:flex-1 space-y-2.5">
               {donutData.map((d) => (
                 <div key={d.name} className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -330,7 +336,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── Bottom row: Recent Projects + Recent Notifications ─────────────── */}
-      <div className="grid lg:grid-cols-[1fr_320px] gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4">
         {/* Recent Projects Table */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}

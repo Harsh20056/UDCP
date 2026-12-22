@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance.js';
 import { ENDPOINTS } from '../../api/endpoints.js';
+import { useWorkCounts } from '../../context/WorkCountsContext.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
 import DepartmentTag from '../../components/common/DepartmentTag.jsx';
@@ -17,6 +18,7 @@ export default function ApprovalsPage() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get('search') || '';
+  const { refreshCounts } = useWorkCounts();
   const [approvals, setApprovals] = useState([]);
   const [conflicts, setConflicts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -82,6 +84,8 @@ export default function ApprovalsPage() {
         return a;
       }));
 
+      refreshCounts();
+
       // Clear note
       setReviewerNotes(prev => ({ ...prev, [approval.id]: '' }));
     } catch (err) {
@@ -124,6 +128,8 @@ export default function ApprovalsPage() {
         }
         return a;
       }));
+
+      refreshCounts();
 
       // Clear note
       setReviewerNotes(prev => ({ ...prev, [approval.id]: '' }));
@@ -217,7 +223,7 @@ export default function ApprovalsPage() {
                     <span className="w-2 h-2 rounded-full bg-primary" />
                   ) : null}
                 </div>
-                <span className={`text-[10px] mt-1 absolute -bottom-5 whitespace-nowrap font-medium ${
+                <span className={`text-[9px] sm:text-[10px] mt-1 absolute top-full w-14 sm:w-auto text-center leading-tight sm:whitespace-nowrap font-medium ${
                   isRejected ? 'text-red-500 font-bold' : isCompleted || isActive ? 'text-primary dark:text-primary-400 font-semibold' : 'text-slate-400'
                 }`}>
                   {stage.label}
@@ -227,7 +233,7 @@ export default function ApprovalsPage() {
           })}
         </div>
         {/* Padding bottom to prevent label overlap with outer layouts */}
-        <div className="h-4"></div>
+        <div className="h-7 sm:h-4"></div>
       </div>
     );
   };
@@ -275,7 +281,7 @@ export default function ApprovalsPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <div className="flex items-center space-x-4 mb-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Pending Approvals</h1>
           <span className="bg-primary text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm">
             {pendingApprovalsCount} Pending Action
@@ -287,7 +293,7 @@ export default function ApprovalsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-2 border-b border-slate-200 dark:border-slate-800 pb-px">
+      <div className="flex space-x-2 border-b border-slate-200 dark:border-slate-800 pb-px overflow-x-auto no-scrollbar">
         {['ALL', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'REJECTED'].map((tab) => {
           const isActive = activeTab === tab;
           const count = approvals.filter(a => {
@@ -303,7 +309,7 @@ export default function ApprovalsPage() {
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 border-b-2 font-semibold text-sm transition-colors relative ${
+              className={`px-3 sm:px-4 py-2 border-b-2 font-semibold text-sm whitespace-nowrap flex-shrink-0 transition-colors relative ${
                 isActive 
                   ? 'border-primary text-primary dark:text-primary-400' 
                   : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
@@ -337,7 +343,7 @@ export default function ApprovalsPage() {
             return (
               <div 
                 key={approval.id}
-                className={`bg-white dark:bg-slate-900 rounded-xl border p-6 flex flex-col lg:flex-row gap-6 items-start hover:shadow-card transition-all relative ${
+                className={`bg-white dark:bg-slate-900 rounded-xl border p-4 sm:p-6 flex flex-col lg:flex-row gap-6 items-start hover:shadow-card transition-all relative ${
                   hasConflict && approval.status === 'PENDING'
                     ? 'border-red-200 dark:border-red-950/30 bg-red-50/5 dark:bg-red-950/5 ring-1 ring-red-100 dark:ring-red-950/20'
                     : 'border-slate-200 dark:border-slate-800'
