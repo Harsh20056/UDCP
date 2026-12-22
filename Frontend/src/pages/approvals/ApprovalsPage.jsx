@@ -14,6 +14,8 @@ import DepartmentTag from '../../components/common/DepartmentTag.jsx';
 import PriorityTag from '../../components/common/PriorityTag.jsx';
 import StatusBadge from '../../components/common/StatusBadge.jsx';
 
+const MIN_REJECT_REASON = 10; // the server enforces the same minimum
+
 export default function ApprovalsPage() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
@@ -26,6 +28,8 @@ export default function ApprovalsPage() {
   
   // Local state for comments input (keyed by approval.id)
   const [reviewerNotes, setReviewerNotes] = useState({});
+  // Problem with the rejection reason (keyed by approval.id)
+  const [noteErrors, setNoteErrors] = useState({});
   // Track action loadings
   const [submittingId, setSubmittingId] = useState(null);
 
@@ -98,9 +102,14 @@ export default function ApprovalsPage() {
   };
 
   const handleReject = async (approval) => {
-    const comment = reviewerNotes[approval.id] || '';
-    if (!comment.trim()) {
-      alert('Reviewer Note is required for rejecting a project.');
+    const comment = (reviewerNotes[approval.id] || '').trim();
+    const setNoteError = (message) => setNoteErrors(prev => ({ ...prev, [approval.id]: message }));
+
+    if (comment.length < MIN_REJECT_REASON) {
+      setNoteError(comment
+        ? `This reason is too short. Please write at least ${MIN_REJECT_REASON} characters.`
+        : `Please write a reason for rejecting this project (at least ${MIN_REJECT_REASON} characters).`);
+      document.getElementById(`note-${approval.id}`)?.focus();
       return;
     }
 
@@ -138,7 +147,7 @@ export default function ApprovalsPage() {
       // Clear note
       setReviewerNotes(prev => ({ ...prev, [approval.id]: '' }));
     } catch (err) {
-      alert('Rejection request failed. Please try again.');
+      setNoteError(err.response?.data?.error?.message || err.response?.data?.message || 'Could not reject the project. Please try again.');
     } finally {
       setSubmittingId(null);
     }
@@ -424,16 +433,27 @@ export default function ApprovalsPage() {
                   {/* Textarea review note (Only if PENDING) */}
                   {approval.status === 'PENDING' && (
                     <div className="pt-2">
-                      <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-widest mb-1.5">
+                      <label htmlFor={`note-${approval.id}`} className="block text-[11px] font-semibold text-slate-400 uppercase tracking-widest mb-1.5">
                         Reviewer Decision Comments {hasConflict && <span className="text-red-500">(Required for rejecting or board escalation)</span>}
                       </label>
                       <textarea
+                        id={`note-${approval.id}`}
                         value={noteValue}
-                        onChange={(e) => setReviewerNotes(prev => ({ ...prev, [approval.id]: e.target.value }))}
+                        onChange={(e) => {
+                          setReviewerNotes(prev => ({ ...prev, [approval.id]: e.target.value }));
+                          setNoteErrors(prev => ({ ...prev, [approval.id]: null }));
+                        }}
+                        aria-invalid={!!noteErrors[approval.id]}
+                        aria-describedby={noteErrors[approval.id] ? `note-error-${approval.id}` : undefined}
                         placeholder="Add review notes, specify approval conditions, or justification for rejection..."
                         rows={2}
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+                        className={`w-full bg-white dark:bg-slate-950 border rounded-lg p-3 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 resize-none ${
+                          noteErrors[approval.id] ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 dark:border-slate-800 focus:ring-primary/20'
+                        }`}
                       />
+                      {noteErrors[approval.id] && (
+                        <p id={`note-error-${approval.id}`} role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{noteErrors[approval.id]}</p>
+                      )}
                     </div>
                   )}
                 </div>
