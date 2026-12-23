@@ -1,5 +1,5 @@
 const { z } = require('zod');
-const { DEPARTMENT_VALUES, RISK_LEVEL_VALUES, CONFLICT_STATUS_VALUES } = require('../config/constants');
+const { ROLE_VALUES, ACCOUNT_STATUS_VALUES, DEPARTMENT_VALUES, RISK_LEVEL_VALUES, CONFLICT_STATUS_VALUES } = require('../config/constants');
 const { text, optionalParam, paging } = require('./common');
 
 const dateTime = z.string().max(40).refine(d => !Number.isNaN(Date.parse(d)), { message: 'must be a date' });
@@ -27,4 +27,16 @@ const publicProjectsSchema = z.object({
   search: optionalParam(text(100)),
 });
 
-module.exports = { listApprovalsSchema, listConflictsSchema, listAuditLogsSchema, publicProjectsSchema };
+const listFeedbackSchema = z.object({
+  status: optionalParam(z.enum(['NEW', 'REVIEWED'])),
+  ...paging(20, 100),
+});
+
+const listUsersSchema = z.object({
+  search: optionalParam(text(100)),
+  role: optionalParam(z.enum(ROLE_VALUES)),
+  status: optionalParam(z.enum(ACCOUNT_STATUS_VALUES)),
+  ...paging(20, 100),
+});
+
+module.exports = { listFeedbackSchema, listUsersSchema, listApprovalsSchema, listConflictsSchema, listAuditLogsSchema, publicProjectsSchema };

@@ -6,11 +6,16 @@ import {
 import { useAuth } from '../../hooks/useAuth.js';
 import axiosInstance from '../../api/axiosInstance.js';
 import { ENDPOINTS } from '../../api/endpoints.js';
+import PasswordForm from './PasswordForm.jsx';
+import StaffList from './StaffList.jsx';
+import { useNotifications } from '../../hooks/useNotifications.js';
+import { serverMessage } from '../../utils/serverMessage.js';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
 import { ROLES, ROLE_LABELS } from '../../config/constants.js';
 
 export default function SettingsPage() {
   const { user, updateUser } = useAuth();
+  const { fetchNotifications } = useNotifications();
   
   // Navigation active tab: 'PROFILE', 'NOTIFICATIONS', 'USER_MGMT' (Admin only)
   const [activeTab, setActiveTab] = useState('PROFILE');
@@ -29,7 +34,6 @@ export default function SettingsPage() {
   const [prefs, setPrefs] = useState({
     email: true,
     sms: false,
-    inApp: true,
     conflictAlerts: true,
     approvalUpdates: true,
     projectUpdates: true,
@@ -90,15 +94,11 @@ export default function SettingsPage() {
     setProfileSaving(true);
     setSuccessMsg(null);
     try {
-      // Simulate profile server update API call
-      updateUser({
-        name: fullName,
-        phone: phoneNumber,
-        designation: designation,
-      });
+      const { data } = await axiosInstance.put(ENDPOINTS.USER_ME, { name: fullName, phone: phoneNumber, designation });
+      updateUser(data);
       setSuccessMsg('Profile information updated successfully.');
     } catch (err) {
-      setErrorMsg('Failed to save profile changes.');
+      setErrorMsg(serverMessage(err, 'Failed to save profile changes.'));
     } finally {
       setProfileSaving(false);
     }
@@ -111,8 +111,9 @@ export default function SettingsPage() {
     try {
       await axiosInstance.put(ENDPOINTS.NOTIFICATION_PREFS, prefs);
       setSuccessMsg('Notification preferences saved successfully.');
+      fetchNotifications(); // the list depends on them
     } catch (err) {
-      setErrorMsg('Failed to save preferences.');
+      setErrorMsg(serverMessage(err, 'Failed to save preferences.'));
     } finally {
       setPrefsSaving(false);
     }
@@ -127,7 +128,7 @@ export default function SettingsPage() {
       setPendingUsers(prev => prev.filter(u => u.id !== uId));
       setSuccessMsg('Staff member account approved successfully.');
     } catch (err) {
-      setErrorMsg('Failed to approve account request.');
+      setErrorMsg(serverMessage(err, 'Failed to approve account request.'));
     } finally {
       setActioningUserId(null);
     }
@@ -142,7 +143,7 @@ export default function SettingsPage() {
       setPendingUsers(prev => prev.filter(u => u.id !== uId));
       setSuccessMsg('Staff member account request rejected.');
     } catch (err) {
-      setErrorMsg('Failed to reject account request.');
+      setErrorMsg(serverMessage(err, 'Failed to reject account request.'));
     } finally {
       setActioningUserId(null);
     }
@@ -227,7 +228,7 @@ export default function SettingsPage() {
                 >
                   <span className="flex items-center gap-3">
                     <Group className="w-4 h-4" />
-                    User Approvals
+                    Staff Management
                   </span>
                   <span className="text-[10px] bg-primary text-white px-1.5 py-0.5 rounded font-bold uppercase tracking-wide">
                     Admin
@@ -273,6 +274,9 @@ export default function SettingsPage() {
                     <input 
                       type="text" 
                       value={fullName}
+                      required
+                      minLength={2}
+                      maxLength={100}
                       onChange={(e) => setFullName(e.target.value)}
                       className="w-full h-10 px-3 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
                     />
@@ -282,8 +286,8 @@ export default function SettingsPage() {
                     <label className="text-sm font-semibold text-slate-650 dark:text-slate-400">Email Address (Read-only)</label>
                     <input 
                       type="email" 
-                      value={user?.email} 
-                      readonly 
+                      value={user?.email || ''} 
+                      readOnly 
                       className="w-full h-10 px-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-500 cursor-not-allowed outline-none"
                     />
                   </div>
@@ -293,6 +297,7 @@ export default function SettingsPage() {
                     <input 
                       type="tel" 
                       value={phoneNumber}
+                      maxLength={20}
                       onChange={(e) => setPhoneNumber(e.target.value)}
                       className="w-full h-10 px-3 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
                     />
@@ -303,6 +308,7 @@ export default function SettingsPage() {
                     <input 
                       type="text" 
                       value={designation}
+                      maxLength={100}
                       onChange={(e) => setDesignation(e.target.value)}
                       className="w-full h-10 px-3 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
                     />
@@ -319,6 +325,8 @@ export default function SettingsPage() {
                   </button>
                 </div>
               </form>
+
+              <PasswordForm />
             </div>
           )}
 
@@ -336,6 +344,7 @@ export default function SettingsPage() {
                   {/* Channels block */}
                   <div className="space-y-3">
                     <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider">Active Channels</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Your choice is saved, but this demo does not send real emails or SMS messages.</p>
                     <div className="space-y-2">
                       <label className="flex items-center gap-3 bg-slate-50/50 dark:bg-slate-950/20 p-3 rounded-lg border border-slate-100 dark:border-slate-800 cursor-pointer">
                         <input 
@@ -443,7 +452,7 @@ export default function SettingsPage() {
                   {pendingUsers.map((pUser) => (
                     <div 
                       key={pUser.id}
-                      className="p-4 bg-slate-50/50 dark:bg-slate-950/20 border border-slate-150 dark:border-slate-800 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4"
+                      className="p-4 bg-slate-50/50 dark:bg-slate-950/20 border border-slate-150 dark:border-slate-800 rounded-xl flex flex-col xl:flex-row xl:items-center justify-between gap-4"
                     >
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -471,7 +480,7 @@ export default function SettingsPage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+                      <div className="flex items-center gap-2 shrink-0 self-end xl:self-center">
                         <button
                           onClick={() => handleRejectUser(pUser.id)}
                           disabled={actioningUserId === pUser.id}
@@ -491,6 +500,8 @@ export default function SettingsPage() {
                   ))}
                 </div>
               )}
+
+              <StaffList refreshKey={pendingUsers.length} />
             </div>
           )}
         </div>

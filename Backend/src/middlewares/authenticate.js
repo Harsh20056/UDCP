@@ -1,5 +1,5 @@
 const { readSessionToken } = require('../utils/tokenUtils');
-const { readLogin, isLoggedOut } = require('../services/session.service');
+const { readLogin, isLoggedOut, isCurrent } = require('../services/session.service');
 const { User } = require('../models');
 
 /**
@@ -27,6 +27,10 @@ async function authenticate(req, res, next) {
 
     if (!user) {
       return res.status(401).json({ success: false, error: { message: 'User not found', code: 'USER_NOT_FOUND' } });
+    }
+
+    if (!isCurrent(login, user)) {
+      return res.status(401).json({ success: false, error: { message: 'Your account changed. Please log in again.', code: 'LOGGED_OUT' } });
     }
 
     if (user.status !== 'ACTIVE') {

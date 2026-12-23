@@ -83,15 +83,6 @@ async function getPublicStats(req, res, next) {
   }
 }
 
-async function submitFeedback(req, res, next) {
-  try {
-    // Simulated — just acknowledge receipt
-    return res.status(201).json({ message: 'Feedback submitted successfully. Thank you!' });
-  } catch (err) {
-    next(err);
-  }
-}
-
 async function getEmailSmsLog(req, res, next) {
   try {
     const logs = await CommunicationLog.findAll({
@@ -115,4 +106,4 @@ async function getEmailSmsLog(req, res, next) {
   }
 }
 
-module.exports = { getPublicStats, getPublicProjects, getPublicProjectById, submitFeedback, getEmailSmsLog };
+module.exports = { getPublicStats, getPublicProjects, getPublicProjectById, getEmailSmsLog };

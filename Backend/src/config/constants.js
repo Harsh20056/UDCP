@@ -9,11 +9,15 @@ const ROLES = {
 
 const ROLE_VALUES = Object.values(ROLES);
 
+// Roles an admin can give to staff
+const STAFF_ROLES = [ROLES.DEPARTMENT_PLANNER, ROLES.APPROVER, ROLES.FIELD_ENGINEER];
+
 // ─── ACCOUNT STATUS ──────────────────────────────────────────────────────────
 const ACCOUNT_STATUS = {
   ACTIVE: 'ACTIVE',
   PENDING_APPROVAL: 'PENDING_APPROVAL',
   REJECTED: 'REJECTED',
+  DISABLED: 'DISABLED', // stopped by an admin
 };
 
 const ACCOUNT_STATUS_VALUES = Object.values(ACCOUNT_STATUS);
@@ -46,6 +50,9 @@ const PROJECT_STATUS = {
 };
 
 const PROJECT_STATUS_VALUES = Object.values(PROJECT_STATUS);
+
+// Stages the public website shows
+const PUBLIC_PROJECT_STATUSES = [PROJECT_STATUS.APPROVED, PROJECT_STATUS.SCHEDULED, PROJECT_STATUS.IN_PROGRESS, PROJECT_STATUS.COMPLETED];
 
 // ─── PRIORITY ─────────────────────────────────────────────────────────────────
 const PRIORITY = {
@@ -98,6 +105,14 @@ const NOTIFICATION_TYPE = {
 
 const NOTIFICATION_TYPE_VALUES = Object.values(NOTIFICATION_TYPE);
 
+// ─── CITIZEN FEEDBACK ────────────────────────────────────────────────────────
+const FEEDBACK_CATEGORIES = {
+  COMPLAINT: 'Complaint',
+  REQUEST: 'Inquiry',
+  SUGGESTION: 'Suggestion',
+  PRAISE: 'Praise',
+};
+
 // ─── PROJECT STATE MACHINE ───────────────────────────────────────────────────
 const STATUS_TRANSITIONS = {
   DRAFT:             ['SUBMITTED'],
@@ -108,7 +123,7 @@ const STATUS_TRANSITIONS = {
   APPROVED:          ['SCHEDULED'],
   SCHEDULED:         ['IN_PROGRESS'],
   IN_PROGRESS:       ['COMPLETED'],
-  REJECTED:          ['DRAFT'],
+  REJECTED:          ['DRAFT', 'SUBMITTED'],
   COMPLETED:         [],
 };
 
@@ -128,5 +143,8 @@ module.exports = {
   CONFLICT_STATUS, CONFLICT_STATUS_VALUES,
   NOTIFICATION_TYPE, NOTIFICATION_TYPE_VALUES,
   STATUS_TRANSITIONS,
+  STAFF_ROLES,
+  PUBLIC_PROJECT_STATUSES,
+  FEEDBACK_CATEGORIES,
   MAP_CONFIG,
 };

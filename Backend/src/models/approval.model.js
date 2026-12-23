@@ -36,6 +36,18 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.TEXT,
       allowNull: true,
     },
+    escalated_at: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    escalated_by: {
+      type: DataTypes.UUID,
+      allowNull: true,
+    },
+    escalation_note: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
   }, {
     tableName: 'approvals',
     underscored: true,

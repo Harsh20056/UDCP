@@ -5,6 +5,9 @@ import {
 } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance.js';
 import { ENDPOINTS } from '../../api/endpoints.js';
+import { useAuth } from '../../hooks/useAuth.js';
+import { can } from '../../utils/permissions.js';
+import { serverMessage } from '../../utils/serverMessage.js';
 import { useWorkCounts } from '../../context/WorkCountsContext.jsx';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
 import DepartmentTag from '../../components/common/DepartmentTag.jsx';
@@ -66,6 +69,8 @@ export default function ConflictDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState(null);
+  const { user } = useAuth();
 
   const fetchConflict = async () => {
     try {
@@ -89,11 +94,12 @@ export default function ConflictDetailsPage() {
   const handleResolveConflict = async () => {
     try {
       setActionLoading(true);
+      setActionError(null);
       await axiosInstance.post(ENDPOINTS.CONFLICT_RESOLVE(id));
       setConflict(prev => prev ? { ...prev, status: 'RESOLVED' } : null);
       refreshCounts();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to resolve conflict. Please try again.');
+      setActionError(serverMessage(err, 'Could not resolve the conflict. Please try again.'));
     } finally {
       setActionLoading(false);
     }
@@ -102,9 +108,11 @@ export default function ConflictDetailsPage() {
   const handleAcknowledgeConflict = async () => {
     try {
       setActionLoading(true);
+      setActionError(null);
+      await axiosInstance.post(ENDPOINTS.CONFLICT_ACKNOWLEDGE(id));
       setConflict(prev => prev ? { ...prev, status: 'ACKNOWLEDGED' } : null);
     } catch (err) {
-      console.error(err);
+      setActionError(serverMessage(err, 'Could not acknowledge the conflict. Please try again.'));
     } finally {
       setActionLoading(false);
     }
@@ -255,7 +263,7 @@ export default function ConflictDetailsPage() {
               <div className="flex flex-col gap-2 pt-1">
                 <button
                   onClick={handleAcknowledgeConflict}
-                  disabled={conflict.status === 'ACKNOWLEDGED' || actionLoading}
+                  disabled={conflict.status === 'ACKNOWLEDGED' || actionLoading || !can(user, 'conflict:acknowledge')}
                   className={`w-full px-3 py-2 rounded-lg border text-xs font-semibold text-center transition-colors ${
                     conflict.status === 'ACKNOWLEDGED'
                       ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
@@ -264,13 +272,16 @@ export default function ConflictDetailsPage() {
                 >
                   {conflict.status === 'ACKNOWLEDGED' ? 'Conflict Acknowledged' : 'Acknowledge Overlap'}
                 </button>
-                <button
-                  onClick={handleResolveConflict}
-                  disabled={actionLoading}
-                  className="w-full px-3 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors text-center shadow"
-                >
-                  Mark as Resolved
-                </button>
+                {can(user, 'conflict:resolve') && (
+                  <button
+                    onClick={handleResolveConflict}
+                    disabled={actionLoading}
+                    className="w-full px-3 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors text-center shadow"
+                  >
+                    Mark as Resolved
+                  </button>
+                )}
+                {actionError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{actionError}</p>}
               </div>
             ) : (
               <div className="bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-900/30 p-4 rounded-lg text-center text-xs font-semibold text-green-700 dark:text-green-400 flex flex-col items-center gap-1.5">

@@ -14,11 +14,11 @@ import DepartmentTag from '../../components/common/DepartmentTag.jsx';
 import PriorityTag from '../../components/common/PriorityTag.jsx';
 import StatusBadge from '../../components/common/StatusBadge.jsx';
 import { formatCurrency } from '../../utils/formatters.js';
+import { can } from '../../utils/permissions.js';
+import { serverMessage } from '../../utils/serverMessage.js';
 import { formatDate } from '../../utils/dateUtils.js';
 
-const MIN_REJECT_REASON = 10; // the server enforces the same minimum
-
-const serverMessage = (err, fallback) => err.response?.data?.error?.message || err.response?.data?.message || fallback;
+const MIN_REASON = 10; // the server enforces the same minimum
 
 export default function ApprovalsPage() {
   const { user } = useAuth();
@@ -112,17 +112,22 @@ export default function ApprovalsPage() {
     }
   };
 
-  const handleReject = async (approval) => {
-    const comment = (reviewerNotes[approval.id] || '').trim();
-    const setNoteError = (message) => setNoteErrors(prev => ({ ...prev, [approval.id]: message }));
+  const setNoteError = (approval, message) => setNoteErrors(prev => ({ ...prev, [approval.id]: message }));
 
-    if (comment.length < MIN_REJECT_REASON) {
-      setNoteError(comment
-        ? `This reason is too short. Please write at least ${MIN_REJECT_REASON} characters.`
-        : `Please write a reason for rejecting this project (at least ${MIN_REJECT_REASON} characters).`);
-      document.getElementById(`note-${approval.id}`)?.focus();
-      return;
-    }
+  // The written reason, or null after asking for a longer one
+  const readReason = (approval, doing) => {
+    const reason = (reviewerNotes[approval.id] || '').trim();
+    if (reason.length >= MIN_REASON) return reason;
+    setNoteError(approval, reason
+      ? `This reason is too short. Please write at least ${MIN_REASON} characters.`
+      : `Please write a reason for ${doing} this project (at least ${MIN_REASON} characters).`);
+    document.getElementById(`note-${approval.id}`)?.focus();
+    return null;
+  };
+
+  const handleReject = async (approval) => {
+    const comment = readReason(approval, 'rejecting');
+    if (!comment) return;
 
     try {
       setSubmittingId(approval.id);
@@ -159,35 +164,26 @@ export default function ApprovalsPage() {
       // Clear note
       setReviewerNotes(prev => ({ ...prev, [approval.id]: '' }));
     } catch (err) {
-      setNoteError(serverMessage(err, 'Could not reject the project. Please try again.'));
+      setNoteError(approval, serverMessage(err, 'Could not reject the project. Please try again.'));
       await showLatestIfOutdated(err);
     } finally {
       setSubmittingId(null);
     }
   };
 
+  // Hands the decision to the Board, which is the admin
   const handleEscalate = async (approval) => {
-    // Escalate locally (simulate)
+    const comment = readReason(approval, 'escalating');
+    if (!comment) return;
+
     try {
       setSubmittingId(approval.id);
-      setApprovals(prev => prev.map(a => {
-        if (a.id === approval.id) {
-          const timestamp = new Date().toISOString();
-          return {
-            ...a,
-            status: 'PENDING',
-            currentStage: 'UNDER_REVIEW', // stay under review
-            comment: 'Escalated to Board for high-level spatial coordination.',
-            history: [
-              ...(Array.isArray(a.history) ? a.history : []),
-              { stage: 'UNDER_REVIEW', actor: user?.name || 'Approver', action: 'Escalated to Board', timestamp, comment: 'Escalated to Board due to unresolved conflicts.' }
-            ]
-          };
-        }
-        return a;
-      }));
+      const { data } = await axiosInstance.post(ENDPOINTS.APPROVAL_ESCALATE(approval.projectId), { comment });
+      setApprovals(prev => prev.map(a => (a.id === approval.id ? { ...a, ...data } : a)));
+      setReviewerNotes(prev => ({ ...prev, [approval.id]: '' }));
     } catch (err) {
-      console.error(err);
+      setNoteError(approval, serverMessage(err, 'Could not escalate the project. Please try again.'));
+      await showLatestIfOutdated(err);
     } finally {
       setSubmittingId(null);
     }
@@ -367,6 +363,7 @@ export default function ApprovalsPage() {
               c => c.involvedProjectIds.includes(approval.projectId) && c.status !== 'RESOLVED'
             );
             const hasConflict = activeProjectConflicts.length > 0;
+            const waitsForBoard = approval.escalatedAt && !can(user, 'approval:decide:escalated');
             const noteValue = reviewerNotes[approval.id] || '';
 
             return (
@@ -455,6 +452,13 @@ export default function ApprovalsPage() {
                     </div>
                   )}
 
+                  {approval.escalatedAt && (
+                    <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-lg p-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200 break-words">
+                      <strong>Escalated to the Board</strong> by {approval.escalatedByName || 'an approver'} on {formatDate(approval.escalatedAt)}: {approval.escalationNote}
+                      {approval.status === 'PENDING' && waitsForBoard && <p className="mt-1">Only an administrator can decide on it now.</p>}
+                    </div>
+                  )}
+
                   {/* Approved/Rejected state notes */}
                   {approval.comment && (
                     <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
@@ -464,7 +468,7 @@ export default function ApprovalsPage() {
                   )}
 
                   {/* Textarea review note (Only if PENDING) */}
-                  {approval.status === 'PENDING' && (
+                  {approval.status === 'PENDING' && !waitsForBoard && (
                     <div className="pt-2">
                       <label htmlFor={`note-${approval.id}`} className="block text-[11px] font-semibold text-slate-400 uppercase tracking-widest mb-1.5">
                         Reviewer Decision Comments {hasConflict && <span className="text-red-500">(Required for rejecting or board escalation)</span>}
@@ -493,7 +497,7 @@ export default function ApprovalsPage() {
                 </div>
 
                 {/* Right Area: Action button controls (Only if PENDING) */}
-                {approval.status === 'PENDING' && (
+                {approval.status === 'PENDING' && !waitsForBoard && (
                   <div className="lg:w-48 w-full flex flex-row lg:flex-col gap-2 shrink-0 self-stretch justify-end lg:justify-start lg:pt-4 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-slate-800 lg:pl-6 pt-4 mt-2">
                     <button
                       onClick={() => handleApprove(approval)}
@@ -513,7 +517,7 @@ export default function ApprovalsPage() {
                       Reject
                     </button>
 
-                    {hasConflict && (
+                    {hasConflict && !approval.escalatedAt && can(user, 'approval:escalate') && (
                       <button
                         onClick={() => handleEscalate(approval)}
                         disabled={submittingId === approval.id}

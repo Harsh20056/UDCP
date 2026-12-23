@@ -1,10 +1,9 @@
-const { readLogin, isLoggedOut } = require('../services/session.service');
+const { readLogin, isLoggedOut, isCurrent } = require('../services/session.service');
 const { User } = require('../models');
 
 /**
  * Set up Socket.io connection handling.
- * On connect, authenticates with the login cookie and loads the user, whose role and department
- * decide which notifications they are sent.
+ * On connect, authenticates with the login cookie and loads the user.
  */
 function setupNotificationSocket(io) {
   io.use(async (socket, next) => {
@@ -13,9 +12,10 @@ function setupNotificationSocket(io) {
 
     try {
       if (await isLoggedOut(login)) return next(new Error('Authentication required'));
-      const user = await User.findByPk(login.userId, { attributes: ['id', 'role', 'department', 'status'] });
-      if (!user || user.status !== 'ACTIVE') return next(new Error('Account not active'));
-      socket.user = user.toJSON();
+      const user = await User.findByPk(login.userId, { attributes: ['id', 'status', 'token_version'] });
+      if (!user || user.status !== 'ACTIVE' || !isCurrent(login, user)) return next(new Error('Account not active'));
+      socket.user = { id: user.id };
+      socket.tokenVersion = user.token_version;
       socket.loginId = login.jti;
       socket.expiresAt = login.exp * 1000;
       next();

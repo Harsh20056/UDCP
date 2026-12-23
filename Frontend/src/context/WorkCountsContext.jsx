@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import axiosInstance from '../api/axiosInstance.js';
 import { ENDPOINTS } from '../api/endpoints.js';
 import { can } from '../utils/permissions.js';
+import { useNotifications } from '../hooks/useNotifications.js';
 import { useAuth } from '../hooks/useAuth.js';
 
 const WorkCountsContext = createContext(null);
@@ -12,6 +13,8 @@ const WorkCountsContext = createContext(null);
 export function WorkCountsProvider({ children }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
+  const { notifications } = useNotifications();
+  const newest = notifications[0]?.id; // something happened: count again
   const [activeConflicts, setActiveConflicts] = useState(null);
   const [pendingApprovals, setPendingApprovals] = useState(null);
 
@@ -31,7 +34,7 @@ export function WorkCountsProvider({ children }) {
 
   useEffect(() => {
     refreshCounts();
-  }, [refreshCounts, pathname]);
+  }, [refreshCounts, pathname, newest]);
 
   const value = useMemo(
     () => ({ activeConflicts, pendingApprovals, refreshCounts }),

@@ -13,6 +13,7 @@ const PAGE_TITLES = {
   '/approvals':    'Approvals',
   '/notifications':'Notifications',
   '/analytics':    'Analytics & Insights',
+  '/feedback':     'Citizen Feedback',
   '/audit-logs':   'Audit Logs',
   '/settings':     'Settings',
 };

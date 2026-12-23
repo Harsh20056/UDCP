@@ -38,7 +38,13 @@ const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword,
+});
+
 module.exports = {
+  changePasswordSchema,
   registerSchema,
   loginSchema,
 };

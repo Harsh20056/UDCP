@@ -1,15 +1,32 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { io } from 'socket.io-client';
 import axiosInstance from '../api/axiosInstance.js';
 import { ENDPOINTS } from '../api/endpoints.js';
+import { ENV } from '../config/env.js';
 import { can } from '../utils/permissions.js';
 import { AuthContext } from './AuthContext.jsx';
 
 export const NotificationContext = createContext(null);
 
+const CHECK_EVERY = 20000;
+
+/** Connects to the server's live notices. The login cookie says who is listening. */
+function connectLive(onNotice) {
+  const api = new URL(ENV.API_BASE_URL, window.location.origin);
+  const socket = io(api.origin, {
+    path: `${api.pathname}/socket.io`,
+    withCredentials: true,
+    // Vercel can't forward websockets, so the live website keeps to normal requests
+    transports: import.meta.env.PROD ? ['polling'] : ['websocket', 'polling'],
+  });
+  socket.on('connect', onNotice); // catch up on anything missed
+  socket.on('notification:new', onNotice);
+  return socket;
+}
+
 export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
-  const intervalRef = useRef(null);
   const { user } = useContext(AuthContext);
   const canView = can(user, 'notification:view');
 
@@ -25,29 +42,33 @@ export function NotificationProvider({ children }) {
     }
   }, []);
 
-  // Initial fetch + simulated push every 20s (only for users who have notifications)
+  // The server says when there is something new. Without that connection, check regularly.
+  // Only for users who have notifications.
+  const userId = user?.id;
   useEffect(() => {
-    if (!canView) {
-      // Clear any existing interval
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-      // Clear notifications left over from the previous user
-      setNotifications([]);
-      return;
-    }
+    setNotifications([]); // left over from the previous user
+    if (!canView) return undefined;
 
     fetchNotifications();
-    intervalRef.current = setInterval(fetchNotifications, 20000);
-    
+
+    let waiting;
+    const socket = ENV.USE_MOCK ? null : connectLive(() => {
+      // Several often arrive together: load the list once
+      clearTimeout(waiting);
+      waiting = setTimeout(fetchNotifications, 300);
+    });
+    const interval = setInterval(() => {
+      if (socket?.connected) return;
+      fetchNotifications();
+      if (socket && !socket.active) socket.connect();
+    }, CHECK_EVERY);
+
     return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
+      clearInterval(interval);
+      clearTimeout(waiting);
+      socket?.disconnect();
     };
-  }, [canView, fetchNotifications]);
+  }, [userId, canView, fetchNotifications]);
 
   const markAsRead = useCallback(async (id) => {
     try {

@@ -29,7 +29,7 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: true,
     },
     status: {
-      type: DataTypes.ENUM('ACTIVE', 'PENDING_APPROVAL', 'REJECTED'),
+      type: DataTypes.ENUM('ACTIVE', 'PENDING_APPROVAL', 'REJECTED', 'DISABLED'),
       allowNull: false,
       defaultValue: 'ACTIVE',
     },
@@ -41,11 +41,26 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING,
       allowNull: true,
     },
+    notification_preferences: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    token_version: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
   }, {
     tableName: 'users',
     underscored: true,
     timestamps: true,
   });
+
+  /** The user without the fields that must never leave the server. */
+  User.prototype.toSafeJSON = function toSafeJSON() {
+    const { password_hash, token_version, ...safe } = this.toJSON();
+    return safe;
+  };
 
   return User;
 };

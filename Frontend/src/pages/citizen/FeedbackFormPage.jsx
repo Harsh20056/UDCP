@@ -3,6 +3,8 @@ import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, MessageSquare, CheckCircle, AlertCircle, FileText, Send, HelpCircle } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance.js';
 import { ENDPOINTS } from '../../api/endpoints.js';
+import { FEEDBACK_CATEGORIES } from '../../config/constants.js';
+import { serverMessage } from '../../utils/serverMessage.js';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
 
 export default function FeedbackFormPage() {
@@ -53,7 +55,7 @@ export default function FeedbackFormPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!message.trim()) {
-      alert('Feedback details are required.');
+      setErrorMsg('Please write your feedback before sending it.');
       return;
     }
 
@@ -64,7 +66,7 @@ export default function FeedbackFormPage() {
       await axiosInstance.post(ENDPOINTS.CITIZEN_FEEDBACK, {
         projectId,
         category,
-        name: fullName || 'Anonymous Citizen',
+        name: fullName,
         email: emailAddress || null,
         phone: phoneNumber || null,
         message,
@@ -72,7 +74,7 @@ export default function FeedbackFormPage() {
 
       setSubmitted(true);
     } catch (err) {
-      setErrorMsg(err?.response?.data?.message || 'Failed to submit feedback. Please try again.');
+      setErrorMsg(serverMessage(err, 'Failed to submit feedback. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -176,23 +178,18 @@ export default function FeedbackFormPage() {
             Feedback Type
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {[
-              { key: 'COMPLAINT', label: 'Complaint' },
-              { key: 'REQUEST', label: 'Inquiry' },
-              { key: 'SUGGESTION', label: 'Suggestion' },
-              { key: 'PRAISE', label: 'Praise' },
-            ].map(cat => (
+            {Object.entries(FEEDBACK_CATEGORIES).map(([key, label]) => (
               <button
-                key={cat.key}
+                key={key}
                 type="button"
-                onClick={() => setCategory(cat.key)}
+                onClick={() => setCategory(key)}
                 className={`py-2 px-1 text-center font-bold text-2xs rounded-lg border transition-all ${
-                  category === cat.key
+                  category === key
                     ? 'bg-primary border-primary text-white shadow-sm'
                     : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-650 dark:bg-slate-950 dark:border-slate-850 dark:hover:bg-slate-800'
                 }`}
               >
-                {cat.label}
+                {label}
               </button>
             ))}
           </div>

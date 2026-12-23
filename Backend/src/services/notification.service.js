@@ -19,24 +19,32 @@ function disconnectLogin(loginId) {
 async function createNotification(data, transaction = null) {
   const notif = await Notification.create(data, { transaction });
 
-  // Push to the connected users allowed to see it
-  const sockets = io ? [...io.sockets.sockets.values()] : [];
-  if (sockets.length) {
+  // Only once it is saved: the website loads the list again as soon as it hears about it
+  if (transaction) transaction.afterCommit(() => pushLive(notif));
+  else await pushLive(notif);
+
+  return notif;
+}
+
+/** Tell the connected users allowed to see a notification. Never fails the work that caused it. */
+async function pushLive(notif) {
+  try {
+    const sockets = io ? [...io.sockets.sockets.values()] : [];
+    if (!sockets.length) return;
     // Load them again: an account may have been stopped or changed since it connected
     const users = await User.findAll({
       where: { id: [...new Set(sockets.map(s => s.user.id))], status: 'ACTIVE' },
-      attributes: ['id', 'role', 'department'],
-      transaction,
+      attributes: ['id', 'role', 'department', 'notification_preferences', 'token_version'],
     });
     const active = new Map(users.map(u => [u.id, u]));
     for (const socket of sockets) {
       const user = active.get(socket.user.id);
-      if (!user) socket.disconnect(true);
-      else if (canSeeNotification(user, notif)) socket.emit('notification:new', notif.toJSON());
+      if (!user || user.token_version !== socket.tokenVersion) socket.disconnect(true);
+      else if (canSeeNotification(user, notif)) socket.emit('notification:new', { id: notif.id });
     }
+  } catch (err) {
+    console.error('Could not send a live notification:', err.message);
   }
-
-  return notif;
 }
 
 /**
@@ -65,12 +73,12 @@ async function notifyStatusChange(project, fromStatus, toStatus, user, transacti
     ? `New Project Registered: ${project.name}`
     : `Project Updated: ${project.name}`;
 
-  const message = `${project.name} status changed from ${fromStatus} to ${toStatus}.`;
+  const label = (status) => status.toLowerCase().replace(/_/g, ' ');
+  const message = `${project.name} went from ${label(fromStatus)} to ${label(toStatus)}.`;
 
+  // Admins and approvers see every department; the others only hear about their own projects
   const recipientRoles = ['admin', 'approver'];
-  if (toStatus === 'APPROVED' || toStatus === 'REJECTED') {
-    recipientRoles.push('department_planner');
-  }
+  if (toStatus !== 'SUBMITTED') recipientRoles.push('department_planner', 'field_engineer');
 
   const notif = await createNotification({
     type,
@@ -78,6 +86,7 @@ async function notifyStatusChange(project, fromStatus, toStatus, user, transacti
     message,
     related_project_id: project.id,
     recipient_roles: recipientRoles,
+    recipient_departments: [project.department],
     is_read: false,
   }, transaction);
 

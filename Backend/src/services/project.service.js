@@ -217,7 +217,7 @@ async function createProject(data, userId) {
     const status = data.status || 'DRAFT';
 
     // Import necessary models and services
-    const { ProjectTimeline, Approval, Notification } = require('../models');
+    const { ProjectTimeline, Approval } = require('../models');
 
     // Get user info for timeline
     const User = require('../models').User;
@@ -246,14 +246,14 @@ async function createProject(data, userId) {
 
     // 3. Create notification for project submission
     if (status === 'SUBMITTED') {
-      await Notification.create({
+      await notificationService.createNotification({
         type: 'PROJECT_SUBMITTED',
         title: `New Project Registered: ${data.name}`,
         message: `A new project "${data.name}" has been submitted for review by ${data.department}.`,
         related_project_id: newId,
         recipient_roles: ['admin', 'approver'],
         is_read: false,
-      }, { transaction });
+      }, transaction);
     }
 
     // 4. Look for conflicts with other departments' projects

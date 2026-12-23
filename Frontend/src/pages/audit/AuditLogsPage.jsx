@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { 
   History, Search, Filter, Download, ArrowUpDown, ChevronLeft, ChevronRight, 
@@ -20,6 +20,10 @@ const ACTION_ICONS = {
   PROJECT_DELETED:  { icon: Trash2,         color: 'text-red-500 bg-red-50 dark:bg-red-950/20' },
   CONFLICT_RESOLVED:{ icon: CheckCircle2,  color: 'text-green-600 bg-green-50 dark:bg-green-950/20' },
   USER_APPROVED:    { icon: CheckCircle2,  color: 'text-green-600 bg-green-50 dark:bg-green-950/20' },
+  CONFLICT_ACKNOWLEDGED: { icon: CheckCircle2, color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/20' },
+  PROJECT_ESCALATED: { icon: AlertTriangle, color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/20' },
+  PROJECT_PROGRESS_UPDATED: { icon: Edit,   color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/20' },
+  USER_UPDATED:     { icon: Edit,          color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/20' },
   USER_REJECTED:    { icon: ShieldAlert,   color: 'text-red-650 bg-red-50 dark:bg-red-950/20' },
 };
 
@@ -162,6 +166,9 @@ export default function AuditLogsPage() {
             <option value="PROJECT_REJECTED">Project Rejection</option>
             <option value="PROJECT_UPDATED">Project Updates</option>
             <option value="PROJECT_DELETED">Project Deletions</option>
+            <option value="PROJECT_PROGRESS_UPDATED">Progress Updates</option>
+            <option value="PROJECT_ESCALATED">Escalations</option>
+            <option value="USER_UPDATED">Account Changes</option>
             <option value="CONFLICT_RESOLVED">Conflict Resolutions</option>
             <option value="USER_APPROVED">Staff Approvals</option>
           </select>
@@ -222,9 +229,8 @@ export default function AuditLogsPage() {
                   const meta = USER_METADATA[log.userId] || { role: log.userId ? 'System Operator' : 'No matching account', avatar: null };
 
                   return (
-                    <>
+                    <Fragment key={log.id}>
                       <tr 
-                        key={log.id} 
                         onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
                         className={`hover:bg-slate-50/50 dark:hover:bg-slate-850/20 cursor-pointer transition-colors ${
                           isExpanded ? 'bg-slate-50/30 dark:bg-slate-950/10' : ''
@@ -274,7 +280,7 @@ export default function AuditLogsPage() {
 
                       {/* Expanded Change Details Pane */}
                       {isExpanded && (
-                        <tr key={`${log.id}-expand`} className="bg-slate-50/20 dark:bg-slate-950/5">
+                        <tr className="bg-slate-50/20 dark:bg-slate-950/5">
                           <td colSpan={5} className="py-3 px-12">
                             <div className="bg-slate-50/70 dark:bg-slate-900/40 rounded-xl p-4 border border-slate-150 dark:border-slate-800 ml-6 relative before:absolute before:-left-5 before:top-4 before:w-5 before:h-px before:bg-slate-200 dark:before:bg-slate-800 after:absolute after:-left-5 after:-top-4 after:w-px after:h-8 after:bg-slate-200 dark:after:bg-slate-800">
                               <h4 className="text-[10px] font-bold text-slate-450 uppercase tracking-widest mb-2">Detailed Log Context</h4>
@@ -288,7 +294,7 @@ export default function AuditLogsPage() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>

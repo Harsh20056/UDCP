@@ -15,8 +15,8 @@ const cookieOptions = {
   path: '/',
 };
 
-function signToken(payload) {
-  return jwt.sign(payload, env.JWT_SECRET, {
+function signToken(user) {
+  return jwt.sign({ userId: user.id, version: user.token_version }, env.JWT_SECRET, {
     algorithm: ALGORITHM,
     expiresIn: EXPIRES_IN_SECONDS,
     jwtid: randomUUID(), // lets one login be ended without touching the others

@@ -12,6 +12,7 @@ router.use('/approvals', require('./approval.routes'));
 router.use('/notifications', require('./notification.routes'));
 router.use('/analytics', require('./analytics.routes'));
 router.use('/audit-logs', require('./audit.routes'));
+router.use('/feedback', require('./feedback.routes'));
 router.use('/citizen', require('./citizen.routes'));
 
 // Email/SMS log endpoint (mounted directly, accessed from notifications page)

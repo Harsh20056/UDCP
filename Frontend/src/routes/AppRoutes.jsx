@@ -27,6 +27,7 @@ import ConflictDetailsPage from '../pages/conflicts/ConflictDetailsPage.jsx';
 import ApprovalsPage from '../pages/approvals/ApprovalsPage.jsx';
 import NotificationsPage from '../pages/notifications/NotificationsPage.jsx';
 import AnalyticsPage from '../pages/analytics/AnalyticsPage.jsx';
+import FeedbackListPage from '../pages/feedback/FeedbackListPage.jsx';
 import AuditLogsPage from '../pages/audit/AuditLogsPage.jsx';
 import SettingsPage from '../pages/settings/SettingsPage.jsx';
 
@@ -90,6 +91,9 @@ const router = createBrowserRouter([
 
       // Analytics
       { path: ROUTES.ANALYTICS,  element: <RoleBasedRoute requiredAction={['analytics:view:full', 'analytics:view:dept']}><AnalyticsPage /></RoleBasedRoute> },
+
+      // Citizen feedback
+      { path: ROUTES.FEEDBACK,   element: <RoleBasedRoute requiredAction="feedback:view"><FeedbackListPage /></RoleBasedRoute> },
 
       // Audit
       { path: ROUTES.AUDIT_LOGS, element: <RoleBasedRoute requiredAction="audit:view"><AuditLogsPage /></RoleBasedRoute> },

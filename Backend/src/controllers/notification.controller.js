@@ -1,4 +1,4 @@
-const { Notification, NotificationRead } = require('../models');
+const { Notification, NotificationRead, User } = require('../models');
 const { canSeeNotification } = require('../utils/access');
 
 // The notifications this user may see, each with their own read mark (if any) in `reads`
@@ -71,26 +71,23 @@ async function markAllRead(req, res, next) {
   }
 }
 
-async function getPreferences(req, res, next) {
-  try {
-    // Simulated — return default preferences
-    return res.json({
-      email: true,
-      sms: false,
-      inApp: true,
-      conflictAlerts: true,
-      approvalUpdates: true,
-      projectUpdates: true,
-    });
-  } catch (err) {
-    next(err);
-  }
+const DEFAULT_PREFERENCES = {
+  email: true,
+  sms: false,
+  conflictAlerts: true,
+  approvalUpdates: true,
+  projectUpdates: true,
+};
+
+function getPreferences(req, res) {
+  return res.json({ ...DEFAULT_PREFERENCES, ...req.user.notification_preferences });
 }
 
 async function updatePreferences(req, res, next) {
   try {
-    // Simulated — echo back what was sent
-    return res.json(req.body);
+    const preferences = { ...DEFAULT_PREFERENCES, ...req.user.notification_preferences, ...req.body };
+    await User.update({ notification_preferences: preferences }, { where: { id: req.user.id } });
+    return res.json(preferences);
   } catch (err) {
     next(err);
   }

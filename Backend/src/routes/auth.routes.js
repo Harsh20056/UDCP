@@ -1,11 +1,13 @@
 const router = require('express').Router();
 const authController = require('../controllers/auth.controller');
+const authenticate = require('../middlewares/authenticate');
 const validate = require('../middlewares/validate');
-const { loginIpLimiter, loginAccountLimiter, registerLimiter } = require('../middlewares/rateLimiters');
-const { registerSchema, loginSchema } = require('../validators/auth.validator');
+const { loginIpLimiter, loginAccountLimiter, registerLimiter, passwordChangeLimiter } = require('../middlewares/rateLimiters');
+const { registerSchema, loginSchema, changePasswordSchema } = require('../validators/auth.validator');
 
 router.post('/login', validate(loginSchema), loginIpLimiter, loginAccountLimiter, authController.login);
 router.post('/register', validate(registerSchema), registerLimiter, authController.register);
 router.post('/logout', authController.logout);
+router.post('/password', authenticate, passwordChangeLimiter, validate(changePasswordSchema), authController.changePassword);
 
 module.exports = router;

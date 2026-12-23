@@ -12,6 +12,8 @@ import { useAuth } from '../../hooks/useAuth.js';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
 import DepartmentTag from '../../components/common/DepartmentTag.jsx';
 import PageHeader from '../../components/common/PageHeader.jsx';
+import { can } from '../../utils/permissions.js';
+import { serverMessage } from '../../utils/serverMessage.js';
 import { RISK_CONFIG, CONFLICT_STATUS } from '../../config/constants.js';
 
 // Helper for rendering circular score gauges
@@ -77,6 +79,7 @@ export default function ConflictsListPage() {
   const [selectedConflictId, setSelectedConflictId] = useState(searchParams.get('id') || null);
   const [selectedConflict, setSelectedConflict] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [actionError, setActionError] = useState(null);
   
   // Filter states
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
@@ -147,6 +150,7 @@ export default function ConflictsListPage() {
   // Handle setting parameters / detail drawer trigger
   const handleSelectConflict = (id) => {
     setSelectedConflictId(id);
+    setActionError(null);
     setSearchParams(prev => {
       if (id) {
         prev.set('id', id);
@@ -163,6 +167,7 @@ export default function ConflictsListPage() {
   const handleResolveConflict = async (id) => {
     try {
       setDetailsLoading(true);
+      setActionError(null);
       await axiosInstance.post(ENDPOINTS.CONFLICT_RESOLVE(id));
       
       // Update local state
@@ -170,7 +175,7 @@ export default function ConflictsListPage() {
       setSelectedConflict(prev => prev && prev.id === id ? { ...prev, status: 'RESOLVED' } : prev);
       refreshCounts();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to resolve conflict. Please try again.');
+      setActionError(serverMessage(err, 'Could not resolve the conflict. Please try again.'));
     } finally {
       setDetailsLoading(false);
     }
@@ -180,11 +185,12 @@ export default function ConflictsListPage() {
   const handleAcknowledgeConflict = async (id) => {
     try {
       setDetailsLoading(true);
-      // Simulate acknowledging locally
+      setActionError(null);
+      await axiosInstance.post(ENDPOINTS.CONFLICT_ACKNOWLEDGE(id));
       setConflicts(prev => prev.map(c => c.id === id ? { ...c, status: 'ACKNOWLEDGED' } : c));
       setSelectedConflict(prev => prev && prev.id === id ? { ...prev, status: 'ACKNOWLEDGED' } : prev);
     } catch (err) {
-      console.error(err);
+      setActionError(serverMessage(err, 'Could not acknowledge the conflict. Please try again.'));
     } finally {
       setDetailsLoading(false);
     }
@@ -509,13 +515,15 @@ export default function ConflictsListPage() {
                     </div>
                   </div>
 
+                  {actionError && <p role="alert" className="px-4 py-2 text-xs text-red-600 dark:text-red-400">{actionError}</p>}
+
                   {/* Footer Actions */}
                   <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex gap-3">
                     {selectedConflict.status !== 'RESOLVED' ? (
                       <>
                         <button
                           onClick={() => handleAcknowledgeConflict(selectedConflict.id)}
-                          disabled={selectedConflict.status === 'ACKNOWLEDGED'}
+                          disabled={selectedConflict.status === 'ACKNOWLEDGED' || !can(user, 'conflict:acknowledge')}
                           className={`flex-1 px-3 py-2 rounded-lg border text-xs font-semibold text-center transition-colors ${
                             selectedConflict.status === 'ACKNOWLEDGED'
                               ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
@@ -524,12 +532,14 @@ export default function ConflictsListPage() {
                         >
                           {selectedConflict.status === 'ACKNOWLEDGED' ? 'Acknowledged' : 'Acknowledge'}
                         </button>
-                        <button
-                          onClick={() => handleResolveConflict(selectedConflict.id)}
-                          className="flex-1 px-3 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors text-center shadow"
-                        >
-                          Resolve Conflict
-                        </button>
+                        {can(user, 'conflict:resolve') && (
+                          <button
+                            onClick={() => handleResolveConflict(selectedConflict.id)}
+                            className="flex-1 px-3 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors text-center shadow"
+                          >
+                            Resolve Conflict
+                          </button>
+                        )}
                       </>
                     ) : (
                       <div className="w-full bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-900/30 p-2.5 rounded-lg text-center text-xs font-semibold text-green-700 dark:text-green-400 flex items-center justify-center gap-1.5">

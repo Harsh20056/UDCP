@@ -26,12 +26,16 @@ const PERMISSIONS = {
   // Conflicts
   'conflict:view':               [ROLES.ADMIN, ROLES.DEPARTMENT_PLANNER, ROLES.APPROVER, ROLES.FIELD_ENGINEER],
   'conflict:view:all':           [ROLES.ADMIN, ROLES.APPROVER],
+  'conflict:acknowledge':        [ROLES.ADMIN, ROLES.DEPARTMENT_PLANNER, ROLES.APPROVER],
   'conflict:resolve':            [ROLES.ADMIN, ROLES.APPROVER],
 
   // Approvals
   'approval:view':               [ROLES.ADMIN, ROLES.APPROVER],
   'approval:approve':            [ROLES.ADMIN, ROLES.APPROVER],
   'approval:reject':             [ROLES.ADMIN, ROLES.APPROVER],
+  // Handed to the Board, which is the admin: only they can decide afterwards
+  'approval:escalate':           [ROLES.APPROVER],
+  'approval:decide:escalated':   [ROLES.ADMIN],
 
   // Notifications
   'notification:view':           [ROLES.ADMIN, ROLES.DEPARTMENT_PLANNER, ROLES.APPROVER, ROLES.FIELD_ENGINEER],
@@ -48,6 +52,9 @@ const PERMISSIONS = {
   // User Management
   'user:manage':                 [ROLES.ADMIN],
   'user:approve':                [ROLES.ADMIN],
+
+  // Citizen feedback (planners: only about their department's projects)
+  'feedback:view':               [ROLES.ADMIN, ROLES.DEPARTMENT_PLANNER],
 
   // Settings
   'settings:view':               [ROLES.ADMIN, ROLES.DEPARTMENT_PLANNER, ROLES.APPROVER, ROLES.FIELD_ENGINEER],
@@ -86,6 +93,10 @@ function can(user, action, context = {}) {
         !['APPROVED', 'SCHEDULED', 'IN_PROGRESS', 'COMPLETED'].includes(context.project.status)
       );
     }
+  }
+
+  if (action === 'project:edit:status' && context.project && user.role !== ROLES.ADMIN) {
+    return context.project.department === user.department;
   }
 
   if (action === 'project:delete' && context.project) {

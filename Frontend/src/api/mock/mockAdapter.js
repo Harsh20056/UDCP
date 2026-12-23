@@ -1,5 +1,6 @@
 import MockAdapter from 'axios-mock-adapter';
 import axiosInstance from '../axiosInstance.js';
+import { STATUS_CONFIG } from '../../config/constants.js';
 import { ENV } from '../../config/env.js';
 import { MOCK_USERS } from './data/users.js';
 import { MOCK_PROJECTS } from './data/projects.js';
@@ -15,6 +16,8 @@ let conflicts = [...MOCK_CONFLICTS];
 let notifications = [...MOCK_NOTIFICATIONS];
 let approvals = [...MOCK_APPROVALS];
 let auditLogs = [...MOCK_AUDIT_LOGS];
+let feedback = [];
+let preferences = { email: true, sms: false, conflictAlerts: true, approvalUpdates: true, projectUpdates: true };
 
 // Helper — random latency 300–800ms for realism
 const delay = () => Math.floor(Math.random() * 500) + 300;
@@ -148,6 +151,35 @@ export function setupMockAdapter() {
   mock.onPost('/auth/logout').reply(204);
 
   // ─── USERS (Admin) ───────────────────────────────────────────────────────
+
+  const withoutPassword = ({ password: _pw, ...user }) => user;
+
+  // PUT /users/me
+  mock.onPut('/users/me').reply((config) => {
+    const user = getCurrentUser();
+    if (!user) return [404, { message: 'User not found' }];
+    Object.assign(user, JSON.parse(config.data));
+    return [200, withoutPassword(user)];
+  });
+
+  // POST /auth/password
+  mock.onPost('/auth/password').reply(403, { message: 'Passwords can’t be changed while using sample data.' });
+
+  // GET /users
+  mock.onGet('/users').reply((config) => {
+    const { search = '', status, page, limit } = config.params || {};
+    const found = users.filter(u => (!status || u.status === status)
+      && `${u.name} ${u.email}`.toLowerCase().includes(search.toLowerCase()));
+    return [200, paginate(found.map(withoutPassword), page, limit)];
+  });
+
+  // PATCH /users/:id
+  mock.onPatch(/\/users\/[\w-]+$/).reply((config) => {
+    const user = users.find(u => u.id === config.url.split('/')[2]);
+    if (!user) return [404, { message: 'User not found' }];
+    Object.assign(user, JSON.parse(config.data));
+    return [200, withoutPassword(user)];
+  });
 
   // GET /users/pending-staff
   mock.onGet('/users/pending-staff').reply(() => {
@@ -337,6 +369,39 @@ export function setupMockAdapter() {
     return [200, { message: 'Project deleted.' }];
   });
 
+  // Change a project, note it in its history and return it
+  const moveProject = (config, change) => {
+    const id = config.url.split('/')[2];
+    const project = projects.find(p => p.id === id);
+    if (!project) return [404, { message: 'Project not found' }];
+    const { action, ...values } = change(project, JSON.parse(config.data || '{}'));
+    Object.assign(project, values, { updatedAt: new Date().toISOString() });
+    const approval = approvals.find(a => a.projectId === id);
+    approval?.history.push({ stage: project.status, actor: getCurrentUser()?.name || 'User', action, timestamp: project.updatedAt });
+    addAuditLog('usr-001', 'User', 'PROJECT_UPDATED', 'project', id, `${action}: ${project.name}`);
+    return [200, project];
+  };
+
+  // POST /projects/:id/submit
+  mock.onPost(/\/projects\/PRJ-[\w-]+\/submit/).reply(config => moveProject(config, (project) => {
+    const approval = approvals.find(a => a.projectId === project.id);
+    if (approval) Object.assign(approval, { status: 'PENDING', currentStage: 'SUBMITTED', comment: null, reviewedAt: null, escalatedAt: null });
+    return { status: 'SUBMITTED', action: 'Submitted for review' };
+  }));
+
+  // POST /projects/:id/status
+  mock.onPost(/\/projects\/PRJ-[\w-]+\/status/).reply(config => moveProject(config, (project, { status }) => ({
+    status,
+    progressPercent: status === 'COMPLETED' ? 100 : project.progressPercent,
+    action: STATUS_CONFIG[status].label,
+  })));
+
+  // POST /projects/:id/progress
+  mock.onPost(/\/projects\/PRJ-[\w-]+\/progress/).reply(config => moveProject(config, (project, values) => ({
+    ...values,
+    action: 'Updated progress',
+  })));
+
   // GET /projects/:id/timeline
   mock.onGet(/\/projects\/PRJ-[\w-]+\/timeline/).reply((config) => {
     const id = config.url.split('/')[2];
@@ -372,6 +437,14 @@ export function setupMockAdapter() {
     // Hydrate with project names
     const involvedProjects = conflict.involvedProjectIds.map(pid => projects.find(p => p.id === pid)).filter(Boolean);
     return [200, { ...conflict, involvedProjects }];
+  });
+
+  // POST /conflicts/:id/acknowledge
+  mock.onPost(/\/conflicts\/CON-[\w-]+\/acknowledge/).reply((config) => {
+    const conflict = conflicts.find(c => c.id === config.url.split('/')[2]);
+    if (!conflict) return [404, { message: 'Conflict not found' }];
+    conflict.status = 'ACKNOWLEDGED';
+    return [200, { id: conflict.id, status: conflict.status }];
   });
 
   // POST /conflicts/:id/resolve
@@ -416,6 +489,19 @@ export function setupMockAdapter() {
     addAuditLog('usr-003', 'Anil Kumar', 'PROJECT_APPROVED', 'project', projectId, `Approved ${project.name}`);
     notifications.unshift({ id: `NOT-${Date.now()}`, type: 'APPROVAL_GRANTED', title: `Approved: ${project.name}`, message: `Project ${projectId} has been approved.`, projectId, conflictId: null, read: false, recipientRoles: ['admin', 'department_planner'], createdAt: new Date().toISOString() });
     return [200, approval];
+  });
+
+  // POST /approvals/:projectId/escalate
+  mock.onPost(/\/approvals\/PRJ-[\w-]+\/escalate/).reply((config) => {
+    const approval = approvals.find(a => a.projectId === config.url.split('/')[2]);
+    if (!approval) return [404, { message: 'Not found' }];
+    const escalation = {
+      escalatedAt: new Date().toISOString(),
+      escalatedByName: getCurrentUser()?.name,
+      escalationNote: JSON.parse(config.data).comment,
+    };
+    Object.assign(approval, escalation);
+    return [200, { id: approval.id, ...escalation }];
   });
 
   // POST /approvals/:projectId/reject
@@ -468,19 +554,13 @@ export function setupMockAdapter() {
 
   // GET /notifications/preferences
   mock.onGet('/notifications/preferences').reply(() => {
-    return [200, {
-      email: true,
-      sms: false,
-      inApp: true,
-      conflictAlerts: true,
-      approvalUpdates: true,
-      projectUpdates: true,
-    }];
+    return [200, preferences];
   });
 
   // PUT /notifications/preferences
   mock.onPut('/notifications/preferences').reply((config) => {
-    return [200, JSON.parse(config.data)];
+    preferences = { ...preferences, ...JSON.parse(config.data) };
+    return [200, preferences];
   });
 
   // ─── ANALYTICS ──────────────────────────────────────────────────────────
@@ -583,8 +663,36 @@ export function setupMockAdapter() {
     return [200, { data: publicProjects, total: publicProjects.length }];
   });
 
-  mock.onPost('/citizen/feedback').reply(() => {
+  mock.onPost('/citizen/feedback').reply((config) => {
+    const { projectId, ...data } = JSON.parse(config.data);
+    const project = projects.find(p => p.id === projectId);
+    feedback.unshift({
+      ...data,
+      id: `FBK-${Date.now()}`,
+      projectId: project?.id ?? null,
+      projectName: project?.name ?? null,
+      department: project?.department ?? null,
+      createdAt: new Date().toISOString(),
+      reviewedAt: null,
+    });
     return [201, { message: 'Feedback submitted successfully. Thank you!' }];
+  });
+
+  // GET /feedback
+  mock.onGet('/feedback').reply((config) => {
+    const { status, page, limit } = config.params || {};
+    const user = getCurrentUser();
+    const visible = feedback.filter(f => (user?.role === 'admin' || f.department === user?.department)
+      && (!status || (status === 'NEW') === !f.reviewedAt));
+    return [200, paginate(visible, page, limit)];
+  });
+
+  // POST /feedback/:id/review
+  mock.onPost(/\/feedback\/FBK-\d+\/review/).reply((config) => {
+    const item = feedback.find(f => f.id === config.url.split('/')[2]);
+    if (!item) return [404, { message: 'Feedback not found' }];
+    Object.assign(item, { reviewedAt: new Date().toISOString(), reviewedByName: getCurrentUser()?.name });
+    return [200, item];
   });
 
   // ─── Simulated email/SMS log ─────────────────────────────────────────────

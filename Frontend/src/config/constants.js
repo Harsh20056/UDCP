@@ -94,6 +94,14 @@ export const CONFLICT_STATUS = {
   RESOLVED:     'RESOLVED',
 };
 
+// ─── CITIZEN FEEDBACK ────────────────────────────────────────────────────────
+export const FEEDBACK_CATEGORIES = {
+  COMPLAINT: 'Complaint',
+  REQUEST: 'Inquiry',
+  SUGGESTION: 'Suggestion',
+  PRAISE: 'Praise',
+};
+
 // ─── MAP CONFIG ───────────────────────────────────────────────────────────────
 // Bhopal, Madhya Pradesh
 export const MAP_CONFIG = {
@@ -116,6 +124,6 @@ export const STATUS_TRANSITIONS = {
   APPROVED:          ['SCHEDULED'],
   SCHEDULED:         ['IN_PROGRESS'],
   IN_PROGRESS:       ['COMPLETED'],
-  REJECTED:          ['DRAFT'],
+  REJECTED:          ['DRAFT', 'SUBMITTED'],
   COMPLETED:         [],
 };

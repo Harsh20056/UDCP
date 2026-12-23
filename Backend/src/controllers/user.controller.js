@@ -1,13 +1,13 @@
 const { User, AuditLog } = require('../models');
+const userService = require('../services/user.service');
 
 async function getPendingStaff(req, res, next) {
   try {
     const pending = await User.findAll({
       where: { status: 'PENDING_APPROVAL' },
-      attributes: { exclude: ['password_hash'] },
     });
     // Match mock: returns flat array directly
-    return res.json(pending.map(u => u.toJSON()));
+    return res.json(pending.map(u => u.toSafeJSON()));
   } catch (err) {
     next(err);
   }
@@ -39,9 +39,7 @@ function decideUser(status, action, verb) {
         details: `${verb} staff account for ${user.name}`,
       });
 
-      const safeUser = user.toJSON();
-      delete safeUser.password_hash;
-      return res.json(safeUser);
+      return res.json(user.toSafeJSON());
     } catch (err) {
       next(err);
     }
@@ -51,4 +49,28 @@ function decideUser(status, action, verb) {
 const approveUser = decideUser('ACTIVE', 'USER_APPROVED', 'Approved');
 const rejectUser = decideUser('REJECTED', 'USER_REJECTED', 'Rejected');
 
-module.exports = { getPendingStaff, approveUser, rejectUser };
+async function list(req, res, next) {
+  try {
+    return res.json(await userService.listUsers(req.query));
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function update(req, res, next) {
+  try {
+    return res.json(await userService.updateUser(req.params.id, req.body, req.user));
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updateMe(req, res, next) {
+  try {
+    return res.json(await userService.updateProfile(req.user.id, req.body));
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { list, update, updateMe, getPendingStaff, approveUser, rejectUser };

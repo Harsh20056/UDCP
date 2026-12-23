@@ -14,7 +14,8 @@ const axiosInstance = axios.create({
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // Logged out, or an admin stopped the account
+    if (error.response?.status === 401 || error.response?.data?.error?.code === 'ACCOUNT_INACTIVE') {
       // Clear session and redirect to login (only if not already on login page)
       localStorage.removeItem('udcp_session');
       if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {

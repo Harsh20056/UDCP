@@ -1,4 +1,5 @@
 const projectService = require('../services/project.service');
+const workflowService = require('../services/workflow.service');
 const { AuditLog } = require('../models');
 
 async function list(req, res, next) {
@@ -82,4 +83,20 @@ async function getTimeline(req, res, next) {
   }
 }
 
-module.exports = { list, getById, create, update, remove, getTimeline };
+/** Run a change, then reply with the project as it is now. */
+function changeProject(change) {
+  return async (req, res, next) => {
+    try {
+      await change(req);
+      return res.json(await projectService.getProjectById(req.params.id));
+    } catch (err) {
+      next(err);
+    }
+  };
+}
+
+const submit = changeProject(req => workflowService.submitProject(req.params.id, req.user));
+const setStatus = changeProject(req => workflowService.advanceProject(req.params.id, req.body.status, req.user, req.body.comment || null));
+const setProgress = changeProject(req => workflowService.updateProgress(req.params.id, req.body, req.user));
+
+module.exports = { list, getById, create, update, remove, getTimeline, submit, setStatus, setProgress };

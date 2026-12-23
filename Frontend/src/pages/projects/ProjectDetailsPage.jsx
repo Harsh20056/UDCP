@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   MapPin, Calendar, User, AlertTriangle, ArrowRight,
   CheckCircle, FileText, Clock, ChevronRight, Edit3, Trash2, Crosshair
@@ -15,16 +14,17 @@ import StatusBadge from '../../components/common/StatusBadge.jsx';
 import PriorityTag from '../../components/common/PriorityTag.jsx';
 import DepartmentTag from '../../components/common/DepartmentTag.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
+import ProjectWorkCard from '../../components/projects/ProjectWorkCard.jsx';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
 import { formatCurrencyShort, getInitials } from '../../utils/formatters.js';
 import { formatDate, timeAgo } from '../../utils/dateUtils.js';
-import { STATUS_TRANSITIONS, STATUS_CONFIG, MAP_CONFIG, RISK_CONFIG } from '../../config/constants.js';
+import { STATUS_CONFIG, MAP_CONFIG, RISK_CONFIG } from '../../config/constants.js';
 
 const STAGE_ORDER = Object.keys(STATUS_CONFIG);
 
 // One project's history, newest first: its workflow stages plus any edits.
 function buildActivity(project, timeline, edits) {
-  const entries = timeline.map(t => ({ stage: t.stage, actor: t.actor, text: t.action, timestamp: t.timestamp }));
+  const entries = timeline.map(t => ({ stage: t.stage, actor: t.actor, text: t.action, comment: t.comment, timestamp: t.timestamp }));
   if (!timeline.some(t => t.action === 'Project created')) {
     entries.push({ stage: 'DRAFT', actor: '', text: 'Project created', timestamp: project.createdAt });
   }
@@ -42,6 +42,7 @@ export default function ProjectDetailsPage() {
   const [project, setProject] = useState(null);
   const [conflicts, setConflicts] = useState([]);
   const [activity, setActivity] = useState([]);
+  const [reloads, setReloads] = useState(0); // raised after a change, to load the project again
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -51,7 +52,6 @@ export default function ProjectDetailsPage() {
   useEffect(() => {
     async function fetchDetails() {
       try {
-        setLoading(true);
         // Fetch project
         const projRes = await axiosInstance.get(ENDPOINTS.PROJECT(id));
         const projectData = projRes.data;
@@ -80,7 +80,7 @@ export default function ProjectDetailsPage() {
       }
     }
     fetchDetails();
-  }, [id, user]);
+  }, [id, user, reloads]);
 
   const closeDeleteDialog = () => {
     setConfirmingDelete(false);
@@ -102,6 +102,7 @@ export default function ProjectDetailsPage() {
   if (loading) return <div className="min-h-[60vh] flex items-center justify-center"><LoadingSpinner /></div>;
   if (error || !project) return <div className="p-8 text-center text-red-500">{error || 'Project not found'}</div>;
 
+  const rejectionReason = activity.find(a => a.stage === 'REJECTED')?.comment;
   const canEdit = user && can(user, 'project:edit', { project });
   const canDelete = user && can(user, 'project:delete', { project });
 
@@ -314,6 +315,13 @@ export default function ProjectDetailsPage() {
         {/* Right Column (Sidebar) */}
         <div className="space-y-6">
           
+          <ProjectWorkCard
+            key={project.id}
+            project={project}
+            rejectionReason={rejectionReason}
+            onChanged={() => setReloads(n => n + 1)}
+          />
+
           {/* Conflict Alert Card (Conditional) */}
           {conflicts.length > 0 && (
             <div className="bg-white dark:bg-slate-900 rounded-xl border-2 border-red-100 shadow-sm relative overflow-hidden">
@@ -389,6 +397,7 @@ export default function ProjectDetailsPage() {
                       {entry.actor && <><span className="font-semibold">{entry.actor}</span>{' · '}</>}
                       {entry.text}
                     </p>
+                    {entry.comment && <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 break-words">“{entry.comment}”</p>}
                     <p className="text-xs text-slate-400 mt-1">{timeAgo(entry.timestamp)}</p>
                   </div>
                 </div>

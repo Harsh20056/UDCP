@@ -41,7 +41,14 @@ const publicReadLimiter = limiter(300, MINUTE);
 // Creating, editing and deleting projects, per person. Must run after authenticate.
 const projectChangeLimiter = limiter(60, MINUTE, { keyGenerator: (req) => req.user.id });
 
+// Wrong guesses of the current password, per person. Must run after authenticate.
+const passwordChangeLimiter = limiter(10, 15 * MINUTE, {
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => req.user.id,
+});
+
 module.exports = {
+  passwordChangeLimiter,
   loginIpLimiter,
   loginAccountLimiter,
   registerLimiter,

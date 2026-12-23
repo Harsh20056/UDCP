@@ -119,6 +119,30 @@ async function getById(req, res, next) {
   }
 }
 
+async function acknowledge(req, res, next) {
+  try {
+    const conflict = await Conflict.findByPk(req.params.id);
+    if (!conflict || !canSeeConflict(req.user, conflict)) return res.status(404).json({ message: 'Conflict not found' });
+
+    const [count] = await Conflict.update(
+      { status: 'ACKNOWLEDGED' },
+      { where: { id: conflict.id, status: 'OPEN' } }
+    );
+    if (!count) return res.status(409).json({ message: 'This conflict has already been acknowledged or resolved.' });
+
+    await AuditLog.create({
+      user_id: req.user.id,
+      action: 'CONFLICT_ACKNOWLEDGED',
+      target_type: 'conflict',
+      target_id: conflict.id,
+      details: `Acknowledged conflict ${conflict.id}`,
+    });
+    return res.json({ id: conflict.id, status: 'ACKNOWLEDGED' });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function resolve(req, res, next) {
   try {
     // Of two decisions at once only the first counts, so the resolved date stays correct
@@ -159,4 +183,4 @@ async function resolve(req, res, next) {
   }
 }
 
-module.exports = { list, getById, resolve };
+module.exports = { list, getById, acknowledge, resolve };

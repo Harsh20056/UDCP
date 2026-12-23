@@ -17,6 +17,11 @@ async function isLoggedOut(login) {
   return Boolean(await RevokedLogin.findByPk(login.jti));
 }
 
+/** False once the user's password or account changed after this login. */
+function isCurrent(login, user) {
+  return (login.version ?? 0) === user.token_version;
+}
+
 /** End a login for good, so a copy of its cookie stops working too. */
 async function endLogin(login) {
   await RevokedLogin.bulkCreate(
@@ -27,4 +32,4 @@ async function endLogin(login) {
   await RevokedLogin.destroy({ where: { expires_at: { [Op.lt]: new Date() } } });
 }
 
-module.exports = { readLogin, isLoggedOut, endLogin };
+module.exports = { readLogin, isLoggedOut, isCurrent, endLogin };

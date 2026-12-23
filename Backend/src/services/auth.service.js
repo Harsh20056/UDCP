@@ -36,9 +36,7 @@ async function register(data) {
     phone: data.phone || '',
   });
 
-  const safeUser = user.toJSON();
-  delete safeUser.password_hash;
-  return { user: safeUser };
+  return { user: user.toSafeJSON() };
 }
 
 function logFailedLogin(user, email, reason, ip) {
@@ -64,8 +62,7 @@ async function login(email, password, ip) {
     throw err;
   }
 
-  const safeUser = user.toJSON();
-  delete safeUser.password_hash;
+  const safeUser = user.toSafeJSON();
 
   // If user is pending approval, let the frontend know
   if (user.status === ACCOUNT_STATUS.PENDING_APPROVAL) {
@@ -80,6 +77,13 @@ async function login(email, password, ip) {
     throw err;
   }
 
+  if (user.status !== ACCOUNT_STATUS.ACTIVE) {
+    await logFailedLogin(user, email, 'account stopped', ip);
+    const err = new Error('This account has been stopped. Please contact the administrator.');
+    err.statusCode = 403;
+    throw err;
+  }
+
   await AuditLog.create({
     user_id: user.id,
     action: 'USER_LOGIN',
@@ -87,11 +91,8 @@ async function login(email, password, ip) {
     details: `${user.name} logged in`,
   });
 
-  const token = signToken({ userId: user.id, role: user.role, department: user.department });
+  const token = signToken(user);
   return { token, user: safeUser };
 }
 
-/**
- * Get current user from JWT payload.
- */
-module.exports = { register, login };
+module.exports = { register, login, HASH_ROUNDS };

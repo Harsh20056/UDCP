@@ -22,6 +22,7 @@ db.Notification = require('./notification.model')(sequelize, Sequelize.DataTypes
 db.NotificationRead = require('./notificationRead.model')(sequelize, Sequelize.DataTypes);
 db.CommunicationLog = require('./communicationLog.model')(sequelize, Sequelize.DataTypes);
 db.AuditLog = require('./auditLog.model')(sequelize, Sequelize.DataTypes);
+db.Feedback = require('./feedback.model')(sequelize, Sequelize.DataTypes);
 db.RevokedLogin = require('./revokedLogin.model')(sequelize, Sequelize.DataTypes);
 
 // ─── Associations ─────────────────────────────────────────────────────────────
@@ -56,6 +57,11 @@ db.Project.hasMany(db.Approval, { foreignKey: 'project_id', as: 'approvals' });
 db.Approval.belongsTo(db.Project, { foreignKey: 'project_id' });
 db.Approval.belongsTo(db.User, { foreignKey: 'submitted_by', as: 'submitter' });
 db.Approval.belongsTo(db.User, { foreignKey: 'reviewed_by', as: 'reviewer' });
+db.Approval.belongsTo(db.User, { foreignKey: 'escalated_by', as: 'escalator' });
+
+// Citizen feedback
+db.Feedback.belongsTo(db.Project, { foreignKey: 'project_id', as: 'project' });
+db.Feedback.belongsTo(db.User, { foreignKey: 'reviewed_by', as: 'reviewer' });
 
 // User -> Notifications
 db.User.hasMany(db.Notification, { foreignKey: 'user_id', as: 'notifications' });

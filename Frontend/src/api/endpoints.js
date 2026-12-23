@@ -6,8 +6,14 @@ export const ENDPOINTS = {
   AUTH_LOGIN:          '/auth/login',
   AUTH_REGISTER:       '/auth/register',
   AUTH_LOGOUT:         '/auth/logout',
+  AUTH_PASSWORD:       '/auth/password',
+
+  // Your own account
+  USER_ME:             '/users/me',
 
   // Users (admin)
+  USERS:               '/users',
+  USER:                (id) => `/users/${id}`,
   USERS_PENDING_STAFF: '/users/pending-staff',
   USER_APPROVE:        (id) => `/users/${id}/approve`,
   USER_REJECT:         (id) => `/users/${id}/reject`,
@@ -15,17 +21,22 @@ export const ENDPOINTS = {
   // Projects
   PROJECTS:            '/projects',
   PROJECT:             (id) => `/projects/${id}`,
+  PROJECT_SUBMIT:      (id) => `/projects/${id}/submit`,
+  PROJECT_STATUS:      (id) => `/projects/${id}/status`,
+  PROJECT_PROGRESS:    (id) => `/projects/${id}/progress`,
   PROJECT_TIMELINE:    (id) => `/projects/${id}/timeline`,
 
   // Conflicts
   CONFLICTS:           '/conflicts',
   CONFLICT:            (id) => `/conflicts/${id}`,
+  CONFLICT_ACKNOWLEDGE: (id) => `/conflicts/${id}/acknowledge`,
   CONFLICT_RESOLVE:    (id) => `/conflicts/${id}/resolve`,
 
   // Approvals
   APPROVALS:           '/approvals',
   APPROVAL_APPROVE:    (projectId) => `/approvals/${projectId}/approve`,
   APPROVAL_REJECT:     (projectId) => `/approvals/${projectId}/reject`,
+  APPROVAL_ESCALATE:   (projectId) => `/approvals/${projectId}/escalate`,
 
   // Notifications
   NOTIFICATIONS:         '/notifications',
@@ -41,6 +52,10 @@ export const ENDPOINTS = {
 
   // Audit
   AUDIT_LOGS:            '/audit-logs',
+
+  // Citizen feedback, as staff see it
+  FEEDBACK:              '/feedback',
+  FEEDBACK_REVIEW:       (id) => `/feedback/${id}/review`,
 
   // Citizen
   CITIZEN_STATS:         '/citizen/stats',

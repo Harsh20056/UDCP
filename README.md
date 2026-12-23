@@ -134,7 +134,14 @@ After `npm run seed` you can log in with these accounts. Most are also one click
 | **Citizen** | `citizen@udcp.gov` | `Citizen@123` |
 | **Waiting for approval** | `pending.planner@udcp.gov`, `pending.engineer@udcp.gov` | `Staff@123` |
 
-The last two can log in once the admin approves them under Settings > User Approvals.
+The last two can log in once the admin approves them under Settings > Staff Management. The shared demo accounts can't be stopped, moved to another role or given a new password, because that would lock everyone else out.
+
+### Running the tests
+```bash
+cd Backend
+npm test
+```
+They start the server on their own temporary database, which is deleted afterwards. Your data is not touched. PostgreSQL has to be running on your computer.
 
 To start over with fresh demo data, run `npm run reset` in `Backend`. **It deletes everything in the database first.**
 
@@ -156,6 +163,7 @@ curl -b cookies.txt http://localhost:5000/api/projects
 UDCP/
 ├── Backend/                 # Express server
 │   ├── server.js            # Starts the server
+│   ├── tests/               # Automatic tests (npm test)
 │   ├── .env.example         # Settings to copy to .env
 │   └── src/
 │       ├── app.js           # Express setup

@@ -1,5 +1,5 @@
 const { Approval, Project, ProjectTimeline, User } = require('../models');
-const { decideApproval } = require('../services/workflow.service');
+const { decideApproval, escalateApproval } = require('../services/workflow.service');
 
 async function list(req, res, next) {
   try {
@@ -14,7 +14,8 @@ async function list(req, res, next) {
         attributes: ['id', 'name', 'department', 'priority', 'status', 'description', 'budget', 'start_date', 'end_date', 'address', 'updatedAt'],
       },
       { model: User, as: 'submitter', attributes: ['name'] },
-      { model: User, as: 'reviewer', attributes: ['name'] }],
+      { model: User, as: 'reviewer', attributes: ['name'] },
+      { model: User, as: 'escalator', attributes: ['name'] }],
       order: [['created_at', 'DESC']],
     });
 
@@ -57,6 +58,9 @@ async function list(req, res, next) {
         reviewedByName: aj.reviewer ? aj.reviewer.name : null,
         reviewedAt: aj.reviewed_at,
         comment: aj.comment,
+        escalatedAt: aj.escalated_at,
+        escalatedByName: aj.escalator ? aj.escalator.name : null,
+        escalationNote: aj.escalation_note,
         currentStage: aj.Project ? aj.Project.status : '',
         history: historyByProject[aj.project_id] || [],
       };
@@ -111,4 +115,18 @@ function decide(decision) {
 const approve = decide('APPROVED');
 const reject = decide('REJECTED');
 
-module.exports = { list, approve, reject };
+async function escalate(req, res, next) {
+  try {
+    const approval = await escalateApproval(req.params.projectId, req.user, req.body.comment);
+    return res.json({
+      id: approval.id,
+      escalatedAt: approval.escalated_at,
+      escalatedByName: req.user.name,
+      escalationNote: approval.escalation_note,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { list, approve, reject, escalate };

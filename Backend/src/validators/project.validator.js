@@ -36,6 +36,18 @@ const createProjectSchema = z.object({
 // Strict, so trying to set the stage, spending or progress here is refused
 const updateProjectSchema = z.object(fields).partial().strict().refine(...endsAfterStart);
 
+// The stages after approval. The ones before it have their own endpoints.
+const projectStatusSchema = z.object({
+  status: z.enum([PROJECT_STATUS.SCHEDULED, PROJECT_STATUS.IN_PROGRESS, PROJECT_STATUS.COMPLETED]),
+  comment: text(1000).optional(),
+});
+
+const projectProgressSchema = z.object({
+  progressPercent: z.number().int('must be a whole number').min(0).max(100).optional(),
+  budgetUtilized: z.number().min(0, 'cannot be negative').max(1e12, 'is too large').optional(),
+  comment: text(1000).optional(),
+});
+
 const listProjectsSchema = z.object({
   department: optionalParam(z.enum(DEPARTMENT_VALUES)),
   status: optionalParam(z.enum(PROJECT_STATUS_VALUES)),
@@ -44,4 +56,4 @@ const listProjectsSchema = z.object({
   ...paging(20, 1000),
 });
 
-module.exports = { createProjectSchema, updateProjectSchema, listProjectsSchema };
+module.exports = { createProjectSchema, updateProjectSchema, projectStatusSchema, projectProgressSchema, listProjectsSchema };

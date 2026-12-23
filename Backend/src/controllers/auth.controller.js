@@ -1,4 +1,5 @@
 const authService = require('../services/auth.service');
+const userService = require('../services/user.service');
 const { readLogin, endLogin } = require('../services/session.service');
 const { setSessionCookie, clearSessionCookie } = require('../utils/tokenUtils');
 
@@ -44,4 +45,14 @@ async function logout(req, res, next) {
   }
 }
 
-module.exports = { login, register, logout };
+async function changePassword(req, res, next) {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    setSessionCookie(res, await userService.changePassword(req.user.id, currentPassword, newPassword));
+    return res.json({ message: 'Password changed.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { login, register, logout, changePassword };

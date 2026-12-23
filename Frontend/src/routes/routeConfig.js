@@ -24,6 +24,8 @@ export const ROUTES = {
 
   ANALYTICS: '/analytics',
 
+  FEEDBACK: '/feedback',
+
   AUDIT_LOGS: '/audit-logs',
 
   SETTINGS: '/settings',

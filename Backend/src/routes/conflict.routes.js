@@ -10,6 +10,7 @@ router.param('id', validId);
 
 router.get('/', authenticate, authorize('conflict:view'), validate(listConflictsSchema, 'query'), conflictController.list);
 router.get('/:id', authenticate, authorize('conflict:view'), conflictController.getById);
+router.post('/:id/acknowledge', authenticate, authorize('conflict:acknowledge'), conflictController.acknowledge);
 router.post('/:id/resolve', authenticate, authorize('conflict:resolve'), conflictController.resolve);
 
 module.exports = router;

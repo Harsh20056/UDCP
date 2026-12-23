@@ -15,8 +15,18 @@ function canSeeConflict(user, conflict) {
   return scope === null || (conflict.departments_involved || []).includes(scope);
 }
 
+// The setting that turns each kind of notification off. SYSTEM ones can't be turned off.
+const PREFERENCE_FOR_TYPE = {
+  CONFLICT_DETECTED: 'conflictAlerts',
+  PROJECT_SUBMITTED: 'approvalUpdates',
+  APPROVAL_GRANTED: 'approvalUpdates',
+  APPROVAL_REJECTED: 'approvalUpdates',
+  PROJECT_UPDATED: 'projectUpdates',
+};
+
 function canSeeNotification(user, notification) {
   if (!can(user, 'notification:view')) return false;
+  if (user.notification_preferences?.[PREFERENCE_FOR_TYPE[notification.type]] === false) return false;
   if (notification.user_id && notification.user_id !== user.id) return false;
 
   const roles = notification.recipient_roles || [];

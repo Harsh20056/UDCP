@@ -13,6 +13,7 @@ const PORT = process.env.PORT || 5000;
 // Create HTTP server and attach Socket.io
 const server = http.createServer(app);
 const io = new Server(server, {
+  path: '/api/socket.io', // under /api, so Vercel forwards it with the rest
   cors: {
     origin: env.CLIENT_URL,
     methods: ['GET', 'POST'],

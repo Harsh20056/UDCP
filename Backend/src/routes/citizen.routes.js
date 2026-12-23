@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const citizenController = require('../controllers/citizen.controller');
+const feedbackController = require('../controllers/feedback.controller');
 const { feedbackLimiter, publicReadLimiter } = require('../middlewares/rateLimiters');
 const validate = require('../middlewares/validate');
 const validId = require('../middlewares/validId');
@@ -12,6 +13,6 @@ router.param('id', validId);
 router.get('/stats', publicReadLimiter, citizenController.getPublicStats);
 router.get('/projects', publicReadLimiter, validate(publicProjectsSchema, 'query'), citizenController.getPublicProjects);
 router.get('/projects/:id', publicReadLimiter, citizenController.getPublicProjectById);
-router.post('/feedback', feedbackLimiter, validate(feedbackSchema), citizenController.submitFeedback);
+router.post('/feedback', feedbackLimiter, validate(feedbackSchema), feedbackController.submit);
 
 module.exports = router;

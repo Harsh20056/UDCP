@@ -14,4 +14,8 @@ const rejectSchema = z.object({
   comment: requiredText(10, 1000),
 });
 
-module.exports = { approveSchema, rejectSchema };
+const escalateSchema = z.object({
+  comment: requiredText(10, 1000),
+});
+
+module.exports = { approveSchema, rejectSchema, escalateSchema };
