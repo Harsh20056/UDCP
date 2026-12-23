@@ -8,7 +8,7 @@ import { ThemeContext } from '../../context/ThemeContext.jsx';
 import { ROUTES } from '../../routes/routeConfig.js';
 import { getInitials } from '../../utils/formatters.js';
 import { timeAgo } from '../../utils/dateUtils.js';
-import { cn } from '../../lib/utils.js';
+import { cn } from '../../utils/cn.js';
 
 export default function Topbar({ title = 'Operations Dashboard', onMenuClick }) {
   const { user, logout } = useAuth();

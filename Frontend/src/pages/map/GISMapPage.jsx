@@ -14,7 +14,7 @@ import { MAP_CONFIG, DEPARTMENT_COLORS, STATUS_CONFIG, RISK_CONFIG } from '../..
 import { formatCurrencyShort } from '../../utils/formatters.js';
 import { formatDate } from '../../utils/dateUtils.js';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
-import { cn } from '../../lib/utils.js';
+import { cn } from '../../utils/cn.js';
 import { useAuth } from '../../hooks/useAuth.js';
 
 // Custom Map Recenter Component

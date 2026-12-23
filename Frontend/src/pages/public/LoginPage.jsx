@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
 import { ROUTES } from '../../routes/routeConfig.js';
-import { DEMO_CREDENTIALS } from '../../api/mock/data/users.js';
+import { DEMO_CREDENTIALS } from '../../config/demoCredentials.js';
 
 // ── Background floating dots (matches the reference screenshot) ──────────────
 function FloatingDots() {

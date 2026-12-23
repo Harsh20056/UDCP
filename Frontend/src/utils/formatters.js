@@ -24,35 +24,11 @@ export function formatCurrencyShort(amount) {
 }
 
 /**
- * Format a number with thousands separators.
- */
-export function formatNumber(n) {
-  if (n === undefined || n === null) return '—';
-  return new Intl.NumberFormat('en-IN').format(n);
-}
-
-/**
  * Truncate text to a given length.
  */
 export function truncate(str, maxLen = 80) {
   if (!str) return '';
   return str.length > maxLen ? `${str.slice(0, maxLen)}…` : str;
-}
-
-/**
- * Capitalize first letter.
- */
-export function capitalize(str) {
-  if (!str) return '';
-  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-}
-
-/**
- * Convert SCREAMING_SNAKE_CASE to Title Case.
- */
-export function labelCase(str) {
-  if (!str) return '';
-  return str.split('_').map(capitalize).join(' ');
 }
 
 /**

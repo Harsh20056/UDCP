@@ -21,8 +21,8 @@
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js (v18+)
-- npm or yarn
+- Node.js 20.19 or newer (22.12 or newer if you use version 22)
+- npm
 - PostgreSQL (v16+) with **PostGIS extension** installed
 
 ---
@@ -66,19 +66,13 @@ npm install
 ```bash
 cp .env.example .env
 ```
-Edit the `.env` file and set your `DATABASE_URL` with your actual Postgres credentials. Replace `JWT_SECRET` too, the server won't start with the example value. Generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`:
-```env
-PORT=5000
-DATABASE_URL=postgresql://postgres:your_password@localhost:5432/udcp_db
-JWT_SECRET=your_jwt_secret_key
-CLIENT_URL=http://localhost:5173
-NODE_ENV=development
-```
+Open `.env` and set `DATABASE_URL` to your own Postgres login and `JWT_SECRET` to a new secret. The file explains each setting, and the server won't start with the example secret.
 
 3. **Database Migration & Seeding:**
 Run the following commands to set up the tables and populate demo data:
 ```bash
-npm run reset  # This will migrate and seed the database
+npm run migrate  # creates the tables
+npm run seed     # adds the demo data
 ```
 
 4. **Start the backend server:**
@@ -102,11 +96,10 @@ npm install
 ```
 
 2. **Configure environment variables:**
-Create a `.env` file in the `Frontend` folder (or copy from `.env.example` if available) and add:
-```env
-VITE_USE_MOCK=false
-VITE_API_BASE_URL=http://localhost:5000/api
+```bash
+cp .env.example .env
 ```
+The defaults work as they are. Set `VITE_USE_MOCK=true` to try the website on sample data, without a backend.
 
 3. **Start the frontend application:**
 ```bash
@@ -119,44 +112,80 @@ The app will be running at `http://localhost:5173`.
 ## ☁️ Deployment (Neon + Render + Vercel)
 
 1. **Neon:** create a database and copy its **direct** connection string (turn connection pooling off, so the host has no `-pooler`). End it with `?sslmode=verify-full`.
-2. **Render:** create the backend from `Backend/render.yaml`. Set `DATABASE_URL` to the Neon string and `CLIENT_URL` to the website's address. The tables are created during the build.
+2. **Render:** create the backend from `render.yaml` (New > Blueprint). Set `DATABASE_URL` to the Neon string and `CLIENT_URL` to the website's address. The tables are created during the build.
 3. **Vercel:** in `Frontend/vercel.json`, replace `YOUR-BACKEND.onrender.com` with the backend's address, then deploy the `Frontend` folder. The website calls `/api` on its own address and Vercel forwards it, which the login cookie needs.
 4. **Demo data (optional):** run `npm run seed` in `Backend` with `DATABASE_URL` set to the Neon string. Never run `npm run reset` on a database you want to keep: it deletes everything first.
 5. **Check visitor addresses:** enter a wrong password on the live site, then look at the activity log as admin. It must show your own address. If not, change `TRUST_PROXY` on Render, otherwise visitors share login limits.
 
 ---
 
-## 🔑 Demo Credentials (Post-Seeding)
-Once you have run the database seeders, you can log into the platform using the following accounts. The default password for all demo accounts is **`password123`**.
+## 🔑 Demo Credentials
+After `npm run seed` you can log in with these accounts. Most are also one click away on the login page.
 
-| Role | Email |
-| :--- | :--- |
-| **Admin** | `admin@udcp.gov` |
-| **Dept Planner (PWD)** | `pwd.planner@udcp.gov` |
-| **Approver** | `approver@udcp.gov` |
-| **Field Engineer** | `engineer@udcp.gov` |
-| **Citizen** | `citizen@example.com` |
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **Admin** | `admin@udcp.gov` | `Admin@123` |
+| **Planner (PWD)** | `planner@udcp.gov`, `planner.pwd@udcp.gov` | `Staff@123` |
+| **Planner (Water)** | `planner.water@udcp.gov` | `Staff@123` |
+| **Planner (Electricity)** | `planner.electricity@udcp.gov` | `Staff@123` |
+| **Planner (Telecom)** | `planner.telecom@udcp.gov` | `Staff@123` |
+| **Approver** | `approver@udcp.gov` | `Staff@123` |
+| **Field Engineer (Water)** | `engineer@udcp.gov` | `Staff@123` |
+| **Citizen** | `citizen@udcp.gov` | `Citizen@123` |
+| **Waiting for approval** | `pending.planner@udcp.gov`, `pending.engineer@udcp.gov` | `Staff@123` |
+
+The last two can log in once the admin approves them under Settings > User Approvals.
+
+To start over with fresh demo data, run `npm run reset` in `Backend`. **It deletes everything in the database first.**
+
+### Calling the API directly
+Login sets a cookie that lasts 8 hours. With cURL, save it and send it back:
+```bash
+curl -c cookies.txt -X POST http://localhost:5000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "admin@udcp.gov", "password": "Admin@123"}'
+
+curl -b cookies.txt http://localhost:5000/api/projects
+```
 
 ---
 
 ## 📁 Project Structure
 
 ```
-UDCP Prototype/
-├── Backend/                 # Node.js Express server
-│   ├── src/
-│   │   ├── controllers/     # Route logic
-│   │   ├── migrations/      # DB schema changes
-│   │   ├── models/          # Sequelize schemas
-│   │   ├── routes/          # Express API endpoints
-│   │   └── seeders/         # Mock data injection
-│   └── package.json
-└── Frontend/                # React Vite application
-    ├── src/
-    │   ├── components/      # Reusable UI components
-    │   ├── pages/           # Application views/routes
-    │   └── services/        # API integrations
-    └── package.json
+UDCP/
+├── Backend/                 # Express server
+│   ├── server.js            # Starts the server
+│   ├── .env.example         # Settings to copy to .env
+│   └── src/
+│       ├── app.js           # Express setup
+│       ├── config/          # Settings and constants
+│       ├── routes/          # API addresses and who may use them
+│       ├── middlewares/     # Login, permissions, limits, errors
+│       ├── validators/      # Rules for incoming data
+│       ├── controllers/     # Request handling
+│       ├── services/        # Business logic
+│       ├── models/          # Database tables
+│       ├── migrations/      # Database changes
+│       ├── seeders/         # Demo data
+│       ├── sockets/         # Live notifications
+│       └── utils/           # Small helpers
+├── Frontend/                # React website (Vite)
+│   ├── .env.example         # Settings to copy to .env
+│   ├── vercel.json          # Vercel: forwarding and security headers
+│   ├── public/              # Favicon
+│   └── src/
+│       ├── api/             # Calls to the server, and sample data (mock)
+│       ├── components/      # Reusable parts
+│       ├── config/          # Settings, constants, menu
+│       ├── context/         # Shared state (login, theme, notifications)
+│       ├── hooks/           # Shortcuts to the shared state
+│       ├── layouts/         # Page frames, sidebar, top bar
+│       ├── pages/           # One folder per section
+│       ├── routes/          # Page addresses and access
+│       └── utils/           # Small helpers
+├── render.yaml              # Render: backend setup
+└── README.md
 ```
 
 ## 📝 License

@@ -1,4 +1,4 @@
-import { cn } from '../../lib/utils.js';
+import { cn } from '../../utils/cn.js';
 
 export default function LoadingSpinner({ size = 'md', label, className }) {
   const sizes = {

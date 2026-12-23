@@ -7,7 +7,7 @@ import { useWorkCounts } from '../../context/WorkCountsContext.jsx';
 import { NAVIGATION } from '../../config/navigation.js';
 import { ROUTES } from '../../routes/routeConfig.js';
 import { getInitials } from '../../utils/formatters.js';
-import { cn } from '../../lib/utils.js';
+import { cn } from '../../utils/cn.js';
 
 export default function Sidebar({ collapsed = false, mobileOpen = false, onClose }) {
   const { user, logout } = useAuth();

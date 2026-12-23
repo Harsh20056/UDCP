@@ -10,8 +10,7 @@
     "migrate:undo": "sequelize-cli db:migrate:undo:all",
     "seed": "sequelize-cli db:seed:all",
     "seed:undo": "sequelize-cli db:seed:undo:all",
-    "reset": "npm run migrate:undo && npm run migrate && npm run seed",
-    "test": "jest"
+    "reset": "npm run migrate:undo && npm run migrate && npm run seed"
   },
   "keywords": [],
   "author": "",

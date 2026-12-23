@@ -1,0 +1,22 @@
+# Secrets: only the .example files belong on GitHub
+.env
+.env.*
+!.env.example
+
+# Installed packages and build output
+node_modules/
+dist/
+coverage/
+
+# Logs
+*.log
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Packages are installed in Backend and Frontend, never here
+/package.json
+/package-lock.json

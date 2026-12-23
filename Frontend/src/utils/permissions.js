@@ -102,20 +102,4 @@ export function can(user, action, context = {}) {
   return true;
 }
 
-/**
- * Check if a user has access to a nav section.
- * Returns an array of the first-level nav items the user can see.
- */
-export function getAccessibleRoutes(user) {
-  if (!user) return [];
-  if (user.role === ROLES.PUBLIC_VIEWER) return ['citizen'];
-
-  const routes = ['dashboard', 'projects', 'map', 'notifications', 'settings'];
-  if (can(user, 'conflict:view'))  routes.push('conflicts');
-  if (can(user, 'approval:view'))  routes.push('approvals');
-  if (can(user, 'analytics:view:full') || can(user, 'analytics:view:dept')) routes.push('analytics');
-  if (can(user, 'audit:view'))     routes.push('audit-logs');
-  return routes;
-}
-
 export { PERMISSIONS };

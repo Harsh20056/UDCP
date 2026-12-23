@@ -15,13 +15,6 @@ export const ROLE_LABELS = {
   public_viewer: 'Public Viewer',
 };
 
-// ─── ACCOUNT STATUS ──────────────────────────────────────────────────────────
-export const ACCOUNT_STATUS = {
-  ACTIVE: 'ACTIVE',
-  PENDING_APPROVAL: 'PENDING_APPROVAL',
-  REJECTED: 'REJECTED',
-};
-
 // ─── DEPARTMENTS ─────────────────────────────────────────────────────────────
 export const DEPARTMENTS = {
   PWD: 'PWD',
@@ -58,19 +51,6 @@ export const DEPARTMENT_COLORS = {
 };
 
 // ─── PROJECT STATUS ──────────────────────────────────────────────────────────
-export const PROJECT_STATUS = {
-  DRAFT: 'DRAFT',
-  SUBMITTED: 'SUBMITTED',
-  CONFLICT_ANALYSIS: 'CONFLICT_ANALYSIS',
-  DEPT_NOTIFIED: 'DEPT_NOTIFIED',
-  UNDER_REVIEW: 'UNDER_REVIEW',
-  APPROVED: 'APPROVED',
-  REJECTED: 'REJECTED',
-  SCHEDULED: 'SCHEDULED',
-  IN_PROGRESS: 'IN_PROGRESS',
-  COMPLETED: 'COMPLETED',
-};
-
 export const STATUS_CONFIG = {
   DRAFT:             { label: 'Draft',            color: 'slate',  bg: '#F1F5F9', text: '#475569', border: '#CBD5E1' },
   SUBMITTED:         { label: 'Submitted',         color: 'blue',   bg: '#DBEAFE', text: '#1E40AF', border: '#93C5FD' },
@@ -99,29 +79,7 @@ export const PRIORITY_CONFIG = {
   CRITICAL: { label: 'Critical', bg: '#FFF1F2', text: '#881337', border: '#FDA4AF' },
 };
 
-// ─── CONFLICT TYPES ──────────────────────────────────────────────────────────
-export const CONFLICT_TYPE = {
-  LOCATION_OVERLAP:     'LOCATION_OVERLAP',
-  TIMELINE_OVERLAP:     'TIMELINE_OVERLAP',
-  SAME_ROAD_EXCAVATION: 'SAME_ROAD_EXCAVATION',
-  DUPLICATE_REQUEST:    'DUPLICATE_REQUEST',
-};
-
-export const CONFLICT_TYPE_LABELS = {
-  LOCATION_OVERLAP:     'Location Overlap',
-  TIMELINE_OVERLAP:     'Timeline Overlap',
-  SAME_ROAD_EXCAVATION: 'Same-Road Excavation',
-  DUPLICATE_REQUEST:    'Duplicate Request',
-};
-
 // ─── RISK LEVELS ─────────────────────────────────────────────────────────────
-export const RISK_LEVEL = {
-  LOW:      'LOW',
-  MEDIUM:   'MEDIUM',
-  HIGH:     'HIGH',
-  CRITICAL: 'CRITICAL',
-};
-
 export const RISK_CONFIG = {
   LOW:      { label: 'Low',      color: '#059669', bg: '#D1FAE5', scoreRange: '0–29' },
   MEDIUM:   { label: 'Medium',   color: '#D97706', bg: '#FEF3C7', scoreRange: '30–59' },
@@ -160,14 +118,4 @@ export const STATUS_TRANSITIONS = {
   IN_PROGRESS:       ['COMPLETED'],
   REJECTED:          ['DRAFT'],
   COMPLETED:         [],
-};
-
-// ─── NOTIFICATION TYPES ──────────────────────────────────────────────────────
-export const NOTIFICATION_TYPE = {
-  CONFLICT_DETECTED: 'CONFLICT_DETECTED',
-  APPROVAL_GRANTED:  'APPROVAL_GRANTED',
-  APPROVAL_REJECTED: 'APPROVAL_REJECTED',
-  PROJECT_SUBMITTED: 'PROJECT_SUBMITTED',
-  PROJECT_UPDATED:   'PROJECT_UPDATED',
-  SYSTEM:            'SYSTEM',
 };

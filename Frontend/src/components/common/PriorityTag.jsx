@@ -1,4 +1,4 @@
-import { cn } from '../../lib/utils.js';
+import { cn } from '../../utils/cn.js';
 import { PRIORITY_CONFIG } from '../../config/constants.js';
 
 const PRIORITY_ICONS = {

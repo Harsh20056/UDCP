@@ -1,4 +1,4 @@
-import { cn } from '../../lib/utils.js';
+import { cn } from '../../utils/cn.js';
 import { STATUS_CONFIG } from '../../config/constants.js';
 
 const STATUS_ICONS = {

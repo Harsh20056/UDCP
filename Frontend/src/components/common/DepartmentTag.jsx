@@ -1,4 +1,4 @@
-import { cn } from '../../lib/utils.js';
+import { cn } from '../../utils/cn.js';
 import { DEPARTMENT_COLORS } from '../../config/constants.js';
 
 export default function DepartmentTag({ department, size = 'sm', className, dot = true }) {
