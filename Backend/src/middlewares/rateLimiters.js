@@ -36,10 +36,13 @@ const loginAccountLimiter = limiter(10, 15 * MINUTE, {
 
 const registerLimiter = limiter(10, 60 * MINUTE);
 const feedbackLimiter = limiter(10, 60 * MINUTE);
+// Reading the public pages: far above normal use, only there to stop floods
+const publicReadLimiter = limiter(300, MINUTE);
 
 module.exports = {
   loginIpLimiter,
   loginAccountLimiter,
   registerLimiter,
   feedbackLimiter,
+  publicReadLimiter,
 };

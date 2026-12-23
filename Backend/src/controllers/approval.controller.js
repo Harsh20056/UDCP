@@ -105,26 +105,4 @@ function decide(decision) {
 const approve = decide('APPROVED');
 const reject = decide('REJECTED');
 
-async function getHistory(req, res, next) {
-  try {
-    const { projectId } = req.params;
-    const history = await ProjectTimeline.findAll({
-      where: { project_id: projectId },
-      order: [['created_at', 'ASC']],
-      raw: true,
-    });
-
-    // Match mock: returns array directly
-    return res.json(history.map(h => ({
-      stage: h.stage,
-      actor: h.actor,
-      action: h.action,
-      timestamp: h.created_at,
-      comment: h.comment,
-    })));
-  } catch (err) {
-    next(err);
-  }
-}
-
-module.exports = { list, approve, reject, getHistory };
+module.exports = { list, approve, reject };

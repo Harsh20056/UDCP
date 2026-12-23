@@ -4,29 +4,11 @@ import { ENV } from '../config/env.js';
 const axiosInstance = axios.create({
   baseURL: ENV.API_BASE_URL,
   timeout: 10000,
+  withCredentials: true, // send the login cookie
   headers: {
     'Content-Type': 'application/json',
   },
 });
-
-// ─── Request interceptor — attach auth token ──────────────────────────────────
-axiosInstance.interceptors.request.use(
-  (config) => {
-    const session = localStorage.getItem('udcp_session');
-    if (session) {
-      try {
-        const { token } = JSON.parse(session);
-        if (token) {
-          config.headers.Authorization = `Bearer ${token}`;
-        }
-      } catch {
-        // Invalid session, ignore
-      }
-    }
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
 
 // ─── Response interceptor — handle auth errors globally ───────────────────────
 axiosInstance.interceptors.response.use(

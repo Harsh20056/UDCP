@@ -39,19 +39,12 @@ function addAuditLog(userId, userName, action, resource, resourceId, details) {
   });
 }
 
-// Helper — generate a mock JWT token
-function mockToken(user) {
-  return btoa(JSON.stringify({ userId: user.id, role: user.role, exp: Date.now() + 8 * 3600 * 1000 }));
-}
-
-// Helper — get current logged in user from Authorization token
-function getCurrentUser(config) {
-  const auth = config.headers?.Authorization;
-  if (!auth) return null;
+// Helper — get current logged in user from the saved session
+function getCurrentUser() {
   try {
-    const payload = JSON.parse(atob(auth.replace('Bearer ', '')));
-    return users.find(u => u.id === payload.userId);
-  } catch (e) {
+    const { user } = JSON.parse(localStorage.getItem('udcp_session'));
+    return users.find(u => u.id === user.id);
+  } catch {
     return null;
   }
 }
@@ -123,9 +116,8 @@ export function setupMockAdapter() {
     if (!user) return [401, { message: 'Invalid email or password.' }];
 
     addAuditLog(user.id, user.name, 'USER_LOGIN', 'auth', null, `${user.name} logged in`);
-    const token = mockToken(user);
     const { password: _pw, ...safeUser } = user;
-    return [200, { token, user: safeUser }];
+    return [200, { user: safeUser }];
   });
 
   // POST /auth/register
@@ -152,20 +144,8 @@ export function setupMockAdapter() {
     return [201, { user: safeUser }];
   });
 
-  // GET /auth/me
-  mock.onGet('/auth/me').reply((config) => {
-    const auth = config.headers?.Authorization;
-    if (!auth) return [401, { message: 'Unauthorized' }];
-    try {
-      const payload = JSON.parse(atob(auth.replace('Bearer ', '')));
-      const user = users.find(u => u.id === payload.userId);
-      if (!user) return [404, { message: 'User not found' }];
-      const { password: _pw, ...safeUser } = user;
-      return [200, safeUser];
-    } catch {
-      return [401, { message: 'Invalid token' }];
-    }
-  });
+  // POST /auth/logout
+  mock.onPost('/auth/logout').reply(204);
 
   // ─── USERS (Admin) ───────────────────────────────────────────────────────
 
@@ -204,7 +184,7 @@ export function setupMockAdapter() {
     let filtered = [...projects];
     const params = config.params || {};
 
-    const currentUser = getCurrentUser(config);
+    const currentUser = getCurrentUser();
     if (currentUser && currentUser.department && currentUser.role !== 'admin' && currentUser.role !== 'approver') {
       // Find all active conflicts involving this department
       const deptConflicts = conflicts.filter(c => c.departmentsInvolved.includes(currentUser.department) && c.status !== 'RESOLVED');
@@ -232,7 +212,7 @@ export function setupMockAdapter() {
   // POST /projects
   mock.onPost('/projects').reply((config) => {
     const data = JSON.parse(config.data);
-    const currentUser = getCurrentUser(config);
+    const currentUser = getCurrentUser();
     const userId = currentUser ? currentUser.id : 'usr-002'; // default fallback
     const userName = currentUser ? currentUser.name : 'Planner';
     const userDept = currentUser ? currentUser.department : (data.department || 'PWD');
@@ -373,7 +353,7 @@ export function setupMockAdapter() {
     let filtered = [...conflicts];
     const params = config.params || {};
 
-    const currentUser = getCurrentUser(config);
+    const currentUser = getCurrentUser();
     if (currentUser && currentUser.department && currentUser.role !== 'admin' && currentUser.role !== 'approver') {
       filtered = filtered.filter(c => c.departmentsInvolved.includes(currentUser.department));
     }
@@ -451,20 +431,13 @@ export function setupMockAdapter() {
     return [200, approval];
   });
 
-  // GET /approvals/:projectId/history
-  mock.onGet(/\/approvals\/PRJ-[\w-]+\/history/).reply((config) => {
-    const projectId = config.url.split('/')[2];
-    const approval = approvals.find(a => a.projectId === projectId);
-    return [200, approval?.history || []];
-  });
-
   // ─── NOTIFICATIONS ──────────────────────────────────────────────────────
 
   // GET /notifications
   mock.onGet('/notifications').reply((config) => {
     let filtered = [...notifications];
 
-    const currentUser = getCurrentUser(config);
+    const currentUser = getCurrentUser();
     if (currentUser && currentUser.department && currentUser.role !== 'admin' && currentUser.role !== 'approver') {
       filtered = filtered.filter(n => 
         !n.recipientDepartments || 

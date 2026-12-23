@@ -124,7 +124,6 @@ Content-Type: application/json
 {
   "success": true,
   "data": {
-    "token": "eyJhbGciOiJIUzI1NiIsInR...",
     "user": {
       "id": "...",
       "name": "Admin User",
@@ -136,18 +135,16 @@ Content-Type: application/json
 }
 ```
 
-## Using the JWT Token
+## Staying Logged In
 
-After login, use the returned token in subsequent requests:
+Login sets a cookie named `udcp_session` that lasts 8 hours. Browsers send it by themselves, and Postman and Insomnia keep it too. With cURL, save it and send it back:
 
-```
-Authorization: Bearer <your_jwt_token_here>
-```
-
-Example:
 ```bash
-curl -X GET http://localhost:5000/api/auth/me \
-  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR..."
+curl -c cookies.txt -X POST http://localhost:5000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "admin@udcp.gov", "password": "Admin@123"}'
+
+curl -b cookies.txt http://localhost:5000/api/projects
 ```
 
 ## Frontend Integration

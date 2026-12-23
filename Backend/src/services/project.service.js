@@ -1,6 +1,7 @@
 const { Op, Sequelize } = require('sequelize');
 const { Project, Conflict, User, ProjectTimeline, sequelize } = require('../models');
 const { departmentScope } = require('../utils/access');
+const { can } = require('../utils/permissions');
 const conflictDetectionService = require('./conflictDetection.service');
 
 /**
@@ -266,11 +267,34 @@ async function createProject(data, userId) {
 }
 
 /**
+ * Lock a project until the transaction ends, then check that the user may still do this.
+ * The check before the request reached here can be out of date: an approval may have come in between.
+ */
+async function lockForChange(id, user, action, context, transaction) {
+  const project = await Project.findByPk(id, {
+    attributes: ['id', 'department', 'status'],
+    lock: transaction.LOCK.UPDATE,
+    transaction,
+  });
+  const refuse = (statusCode, message) => Object.assign(new Error(message), { statusCode });
+  if (!project) throw refuse(404, 'Project not found');
+  if (!can(user, action, { ...context, project })) {
+    throw refuse(403, 'This project was just updated by someone else and can no longer be changed.');
+  }
+}
+
+/**
  * Update a project.
  */
-async function updateProject(id, data) {
-  // First check it exists
-  const existing = await getProjectById(id);
+async function updateProject(id, data, user) {
+  return sequelize.transaction(async (transaction) => {
+    await lockForChange(id, user, 'project:edit', { department: data.department }, transaction);
+    return saveProjectChanges(id, data, transaction);
+  });
+}
+
+async function saveProjectChanges(id, data, transaction) {
+  const existing = await getProjectById(id, transaction);
 
   // Only one of the dates may have been sent, so compare against the stored one
   if ((data.endDate ?? existing.endDate) < (data.startDate ?? existing.startDate)) {
@@ -305,32 +329,31 @@ async function updateProject(id, data) {
   updates.push('updated_at = NOW()');
 
   if (updates.length > 1) {
-    await sequelize.transaction(async (transaction) => {
-      await sequelize.query(
-        `UPDATE projects SET ${updates.join(', ')} WHERE id = :id`,
-        { replacements, transaction }
-      );
+    await sequelize.query(
+      `UPDATE projects SET ${updates.join(', ')} WHERE id = :id`,
+      { replacements, transaction }
+    );
 
-      const updated = await getProjectById(id, transaction);
-      const whereAndWhen = ({ department, startDate, endDate, location: { lat, lng, roadName } }) =>
-        JSON.stringify([department, startDate, endDate, lat, lng, roadName]);
-      if (whereAndWhen(updated) !== whereAndWhen(existing)) {
-        await conflictDetectionService.checkForConflicts(updated, transaction);
-      }
-    });
+    const updated = await getProjectById(id, transaction);
+    const whereAndWhen = ({ department, startDate, endDate, location: { lat, lng, roadName } }) =>
+      JSON.stringify([department, startDate, endDate, lat, lng, roadName]);
+    if (whereAndWhen(updated) !== whereAndWhen(existing)) {
+      await conflictDetectionService.checkForConflicts(updated, transaction);
+    }
   }
 
-  return getProjectById(id);
+  return getProjectById(id, transaction);
 }
 
 /**
  * Delete a project, along with its notifications and any conflict that no longer
  * involves two projects. Its timeline and approvals go with it (ON DELETE CASCADE).
  */
-async function deleteProject(id) {
-  const { conflictIds } = await getProjectById(id);
-
+async function deleteProject(id, user) {
   await sequelize.transaction(async (transaction) => {
+    await lockForChange(id, user, 'project:delete', {}, transaction);
+    const { conflictIds } = await getProjectById(id, transaction);
+
     await sequelize.query('DELETE FROM notifications WHERE related_project_id = :id', { replacements: { id }, transaction });
     await sequelize.query('DELETE FROM projects WHERE id = :id', { replacements: { id }, transaction });
 

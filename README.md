@@ -104,7 +104,8 @@ npm install
 2. **Configure environment variables:**
 Create a `.env` file in the `Frontend` folder (or copy from `.env.example` if available) and add:
 ```env
-VITE_API_URL=http://localhost:5000/api
+VITE_USE_MOCK=false
+VITE_API_BASE_URL=http://localhost:5000/api
 ```
 
 3. **Start the frontend application:**
@@ -112,6 +113,16 @@ VITE_API_URL=http://localhost:5000/api
 npm run dev
 ```
 The app will be running at `http://localhost:5173`.
+
+---
+
+## ☁️ Deployment (Neon + Render + Vercel)
+
+1. **Neon:** create a database and copy its **direct** connection string (turn connection pooling off, so the host has no `-pooler`). End it with `?sslmode=verify-full`.
+2. **Render:** create the backend from `Backend/render.yaml`. Set `DATABASE_URL` to the Neon string and `CLIENT_URL` to the website's address. The tables are created during the build.
+3. **Vercel:** in `Frontend/vercel.json`, replace `YOUR-BACKEND.onrender.com` with the backend's address, then deploy the `Frontend` folder. The website calls `/api` on its own address and Vercel forwards it, which the login cookie needs.
+4. **Demo data (optional):** run `npm run seed` in `Backend` with `DATABASE_URL` set to the Neon string. Never run `npm run reset` on a database you want to keep: it deletes everything first.
+5. **Check visitor addresses:** enter a wrong password on the live site, then look at the activity log as admin. It must show your own address. If not, change `TRUST_PROXY` on Render, otherwise visitors share login limits.
 
 ---
 

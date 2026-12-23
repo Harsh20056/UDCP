@@ -1,14 +1,14 @@
-const { verifyToken } = require('../utils/tokenUtils');
+const { verifyToken, readSessionToken } = require('../utils/tokenUtils');
 const { User } = require('../models');
 
 /**
  * Set up Socket.io connection handling.
- * On connect, authenticates via JWT and loads the user, whose role and department
+ * On connect, authenticates with the login cookie and loads the user, whose role and department
  * decide which notifications they are sent.
  */
 function setupNotificationSocket(io) {
   io.use(async (socket, next) => {
-    const token = socket.handshake.auth?.token;
+    const token = readSessionToken(socket.handshake.headers);
     if (!token) return next(new Error('Authentication required'));
 
     try {

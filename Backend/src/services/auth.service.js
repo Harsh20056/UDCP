@@ -94,16 +94,4 @@ async function login(email, password, ip) {
 /**
  * Get current user from JWT payload.
  */
-async function getMe(userId) {
-  const user = await User.findByPk(userId, {
-    attributes: { exclude: ['password_hash'] },
-  });
-  if (!user) {
-    const err = new Error('User not found');
-    err.statusCode = 404;
-    throw err;
-  }
-  return user.toJSON();
-}
-
-module.exports = { register, login, getMe };
+module.exports = { register, login };

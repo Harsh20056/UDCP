@@ -1,4 +1,4 @@
-const { Notification, CommunicationLog } = require('../models');
+const { Notification, CommunicationLog, User } = require('../models');
 const { canSeeNotification } = require('../utils/access');
 
 // Socket.io instance — set from server.js
@@ -12,11 +12,19 @@ async function createNotification(data, transaction = null) {
   const notif = await Notification.create(data, { transaction });
 
   // Push to the connected users allowed to see it
-  if (io) {
-    for (const socket of io.sockets.sockets.values()) {
-      if (canSeeNotification(socket.user, notif)) {
-        socket.emit('notification:new', notif.toJSON());
-      }
+  const sockets = io ? [...io.sockets.sockets.values()] : [];
+  if (sockets.length) {
+    // Load them again: an account may have been stopped or changed since it connected
+    const users = await User.findAll({
+      where: { id: [...new Set(sockets.map(s => s.user.id))], status: 'ACTIVE' },
+      attributes: ['id', 'role', 'department'],
+      transaction,
+    });
+    const active = new Map(users.map(u => [u.id, u]));
+    for (const socket of sockets) {
+      const user = active.get(socket.user.id);
+      if (!user) socket.disconnect(true);
+      else if (canSeeNotification(user, notif)) socket.emit('notification:new', notif.toJSON());
     }
   }
 

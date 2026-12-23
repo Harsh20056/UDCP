@@ -31,7 +31,8 @@ const env = {
   PORT: parseInt(process.env.PORT, 10) || 5000,
   DATABASE_URL: process.env.DATABASE_URL,
   JWT_SECRET: readJwtSecret(),
-  CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
+  // Compared with the browser's Origin header, which never ends in a slash
+  CLIENT_URL: (process.env.CLIENT_URL || 'http://localhost:5173').trim().replace(/\/+$/, ''),
   NODE_ENV: process.env.NODE_ENV || 'development',
 };
 

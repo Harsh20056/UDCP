@@ -5,6 +5,8 @@ import { can } from '../utils/permissions.js';
 
 export const AuthContext = createContext(null);
 
+// Holds who is logged in and until when, for display only. The login itself is a cookie
+// that scripts cannot read.
 const SESSION_KEY = 'udcp_session';
 
 export function AuthProvider({ children }) {
@@ -18,7 +20,8 @@ export function AuthProvider({ children }) {
     if (raw) {
       try {
         const session = JSON.parse(raw);
-        if (session.exp && Date.now() < session.exp) {
+        // Sessions saved before the switch to cookies still hold a token: log in again
+        if (!session.token && session.exp && Date.now() < session.exp) {
           setUser(session.user);
         } else {
           setSessionExpired(true);
@@ -34,9 +37,8 @@ export function AuthProvider({ children }) {
   // ─── Login ──────────────────────────────────────────────────────────────
   const login = useCallback(async (email, password) => {
     const res = await axiosInstance.post(ENDPOINTS.AUTH_LOGIN, { email, password });
-    const { token, user: loggedInUser } = res.data;
+    const { user: loggedInUser } = res.data;
     const session = {
-      token,
       user: loggedInUser,
       exp: Date.now() + 8 * 3600 * 1000, // 8h
     };
@@ -48,6 +50,7 @@ export function AuthProvider({ children }) {
 
   // ─── Logout ─────────────────────────────────────────────────────────────
   const logout = useCallback(() => {
+    axiosInstance.post(ENDPOINTS.AUTH_LOGOUT).catch(() => {}); // clears the cookie
     localStorage.removeItem(SESSION_KEY);
     setUser(null);
   }, []);

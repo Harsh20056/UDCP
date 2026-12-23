@@ -3,6 +3,7 @@ require('dotenv').config();
 const http = require('http');
 const { Server } = require('socket.io');
 const app = require('./src/app');
+const env = require('./src/config/env');
 const { sequelize } = require('./src/models');
 const { setupNotificationSocket } = require('./src/sockets/notificationSocket');
 const { setIO } = require('./src/services/notification.service');
@@ -13,7 +14,7 @@ const PORT = process.env.PORT || 5000;
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: env.CLIENT_URL,
     methods: ['GET', 'POST'],
     credentials: true,
   },
@@ -34,7 +35,7 @@ async function start() {
     server.listen(PORT, () => {
       console.log(`🚀 UDCP Backend running on http://localhost:${PORT}`);
       console.log(`📡 Socket.io attached`);
-      console.log(`🌐 CORS origin: ${process.env.CLIENT_URL || 'http://localhost:5173'}`);
+      console.log(`🌐 CORS origin: ${env.CLIENT_URL}`);
     });
   } catch (err) {
     console.error('❌ Database connection failed:', err.message);

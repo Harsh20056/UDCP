@@ -5,7 +5,7 @@ export const ENDPOINTS = {
   // Auth
   AUTH_LOGIN:          '/auth/login',
   AUTH_REGISTER:       '/auth/register',
-  AUTH_ME:             '/auth/me',
+  AUTH_LOGOUT:         '/auth/logout',
 
   // Users (admin)
   USERS_PENDING_STAFF: '/users/pending-staff',
@@ -26,7 +26,6 @@ export const ENDPOINTS = {
   APPROVALS:           '/approvals',
   APPROVAL_APPROVE:    (projectId) => `/approvals/${projectId}/approve`,
   APPROVAL_REJECT:     (projectId) => `/approvals/${projectId}/reject`,
-  APPROVAL_HISTORY:    (projectId) => `/approvals/${projectId}/history`,
 
   // Notifications
   NOTIFICATIONS:         '/notifications',

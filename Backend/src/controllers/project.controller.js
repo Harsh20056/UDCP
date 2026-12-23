@@ -42,7 +42,7 @@ async function create(req, res, next) {
 
 async function update(req, res, next) {
   try {
-    const project = await projectService.updateProject(req.params.id, req.body);
+    const project = await projectService.updateProject(req.params.id, req.body, req.user);
 
     await AuditLog.create({
       user_id: req.user.id,
@@ -64,7 +64,7 @@ async function remove(req, res, next) {
     // Capture name for audit before deletion
     const project = await projectService.getProjectById(req.params.id);
 
-    const result = await projectService.deleteProject(req.params.id);
+    const result = await projectService.deleteProject(req.params.id, req.user);
 
     await AuditLog.create({
       user_id: req.user.id,

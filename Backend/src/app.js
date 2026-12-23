@@ -4,6 +4,8 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const routes = require('./routes');
 const errorHandler = require('./middlewares/errorHandler');
+const sameOrigin = require('./middlewares/sameOrigin');
+const env = require('./config/env');
 
 const app = express();
 
@@ -14,10 +16,11 @@ app.set('trust proxy', Number(process.env.TRUST_PROXY) || false);
 // ─── Global Middleware ──────────────────────────────────────────────────────
 app.use(helmet());
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin: env.CLIENT_URL,
   credentials: true,
 }));
 app.use(morgan('dev'));
+app.use(sameOrigin);
 app.use(express.json({ limit: '100kb' }));
 
 // ─── Health Check ───────────────────────────────────────────────────────────

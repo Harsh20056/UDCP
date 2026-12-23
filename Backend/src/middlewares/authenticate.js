@@ -1,18 +1,18 @@
-const { verifyToken } = require('../utils/tokenUtils');
+const { verifyToken, readSessionToken } = require('../utils/tokenUtils');
 const { User } = require('../models');
 
 /**
- * Verifies JWT from Authorization: Bearer header and attaches req.user.
+ * Verifies the login token from the session cookie and attaches req.user.
  */
 async function authenticate(req, res, next) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  const token = readSessionToken(req.headers);
+  if (!token) {
     return res.status(401).json({ success: false, error: { message: 'Unauthorized', code: 'NO_TOKEN' } });
   }
 
   let decoded;
   try {
-    decoded = verifyToken(authHeader.split(' ')[1]);
+    decoded = verifyToken(token);
   } catch {
     return res.status(401).json({ success: false, error: { message: 'Invalid or expired token', code: 'INVALID_TOKEN' } });
   }

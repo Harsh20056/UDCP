@@ -1,10 +1,12 @@
 const authService = require('../services/auth.service');
+const { setSessionCookie, clearSessionCookie } = require('../utils/tokenUtils');
 
 async function login(req, res, next) {
   try {
     const { email, password } = req.body;
-    const result = await authService.login(email, password, req.ip);
-    // Match mock: returns { token, user } directly (not wrapped in { success, data })
+    const { token, ...result } = await authService.login(email, password, req.ip);
+    // The token goes in a cookie only, never in the reply, so page scripts cannot read it
+    if (token) setSessionCookie(res, token);
     return res.json(result);
   } catch (err) {
     if (err.statusCode === 401) {
@@ -29,14 +31,10 @@ async function register(req, res, next) {
   }
 }
 
-async function getMe(req, res, next) {
-  try {
-    const user = await authService.getMe(req.user.id);
-    // Match mock: returns user object directly (not wrapped)
-    return res.json(user);
-  } catch (err) {
-    next(err);
-  }
+// Needs no valid login, so an expired session can be cleared too
+function logout(req, res) {
+  clearSessionCookie(res);
+  return res.status(204).end();
 }
 
-module.exports = { login, register, getMe };
+module.exports = { login, register, logout };
