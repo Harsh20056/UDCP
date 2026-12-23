@@ -1,200 +1,301 @@
-# Unified Department Coordination Platform (UDCP)
+<div align="center">
 
-> The Unified Department Coordination Platform (UDCP) is a full-stack solution for streamlining inter-departmental collaboration and infrastructure planning. Built with React, Node.js, and PostGIS, it features spatial conflict detection, multi-tier approvals, role-based dashboards, and a citizen portal for public transparency.
+# 🏙️ UDCP
 
-## 🌟 Key Features
-- **Spatial Conflict Detection:** Identify overlapping infrastructure projects across different departments using geospatial data (PostGIS).
-- **Multi-tier Approvals:** Automated workflow for project submission, review, and approval.
-- **Role-based Dashboards:** Custom views for Admins, Department Planners, Approvers, Field Engineers, and Citizens.
-- **Real-time Notifications:** Instant alerts using Socket.io when conflicts arise or project statuses change.
-- **Analytics & Audit Logs:** Track completion rates, budget utilization, and maintain a history of actions.
-- **Citizen Portal:** A public-facing interface for citizens to view ongoing infrastructure projects and submit feedback.
+### Unified Department Coordination Platform
 
-## 🛠️ Tech Stack
-- **Frontend:** React, Vite, Tailwind CSS
-- **Backend:** Node.js, Express.js, Socket.io
-- **Database:** PostgreSQL, PostGIS (for geospatial queries)
-- **ORM:** Sequelize
+**One City. One Platform. One Plan.**
 
----
+A full-stack web app that warns city departments *before* they dig up the same road twice.
 
-## 🚀 Getting Started
+![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite_8-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-0F172A?logo=tailwindcss&logoColor=38BDF8)
+![Node.js](https://img.shields.io/badge/Node.js-215732?logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express_5-000000?logo=express&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_+_PostGIS-4169E1?logo=postgresql&logoColor=white)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-010101?logo=socketdotio&logoColor=white)
 
-### Prerequisites
-- Node.js 20.19 or newer (22.12 or newer if you use version 22)
-- npm
-- PostgreSQL (v16+) with **PostGIS extension** installed
+[The problem](#-the-problem) · [Screenshots](#-screenshots) · [How it works](#-how-it-works) · [Engineering highlights](#-engineering-highlights) · [Run it](#-run-it-yourself)
+
+<img src="docs/screenshots/landing.png" alt="UDCP landing page with the headline One City, One Platform, One Plan" width="900">
+
+</div>
 
 ---
 
-### 1. Database Setup (PostGIS)
+## 🚧 The problem
 
-**Option A: Using Docker (Recommended for quick setup)**
-```bash
-docker run -d \
-  --name udcp-postgres \
-  -e POSTGRES_PASSWORD=your_password \
-  -e POSTGRES_DB=udcp_db \
-  -p 5432:5432 \
-  postgis/postgis:16-3.4
+The roads department resurfaces a street. Weeks later the water department digs it up for a pipe, and then the telecom team digs it up again for cable. The city pays more than once, and residents live with the closures.
+
+It happens because each department plans on its own and can't easily see what the others have planned.
+
+## 💡 The solution
+
+UDCP puts every department's projects on **one shared map**. When a planner submits a project, the platform compares it with the other departments' work, scores each clash out of 100 and tells the departments involved, while the plans can still change.
+
+It was built for a hackathon in Bhopal, India, and then developed further into a tested, secured application.
+
+| For | What they get |
+| :--- | :--- |
+| 🏛️ **City administrators** | One dashboard for all departments, staff management and an activity log |
+| 📐 **Department planners** | Clash warnings on submission, and feedback from citizens about their projects |
+| ✅ **Approvers** | A review queue where they approve, reject with a reason, or escalate |
+| 👷 **Field engineers** | A simple way to report progress and spending |
+| 👥 **Citizens** | A public portal showing current works and closures, with no login needed |
+
+---
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/map.png" alt="Map of Bhopal with projects and clash zones"><br><b>Live map</b>: every project in Bhopal, with clash zones in red</td>
+    <td width="50%"><img src="docs/screenshots/conflict.png" alt="Details of a clash between three departments"><br><b>Clash details</b>: the score, the projects involved and what to do next</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/dashboard.png" alt="Operations dashboard"><br><b>Dashboard</b>: what needs attention today</td>
+    <td><img src="docs/screenshots/approvals.png" alt="List of projects waiting for approval"><br><b>Approvals</b>: review, comment and decide</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/analytics.png" alt="Charts of completion, clashes and budgets"><br><b>Analytics</b>: completion, clashes and budgets</td>
+    <td><img src="docs/screenshots/citizen.png" alt="Public citizen portal"><br><b>Citizen portal</b>: open to everyone</td>
+  </tr>
+</table>
+
+<div align="center">
+  <img src="docs/screenshots/mobile-dashboard.png" alt="Dashboard on a phone" width="240">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/mobile-conflicts.png" alt="Clash list on a phone" width="240">
+  <br><b>Works on phones too</b>, and every page has a light and a dark mode
+</div>
+
+---
+
+## 🔍 How it works
+
+### From idea to finished road
+
+```mermaid
+flowchart LR
+    A[Planner submits<br/>a project] --> B{Automatic<br/>clash check}
+    B -->|clash found| C[Departments<br/>are notified]
+    B -->|no clash| D[Approver reviews]
+    C --> D
+    D -->|approved| E[Scheduled]
+    D -->|rejected| A
+    D -->|escalated| F[Admin decides]
+    F -->|approved| E
+    F -->|rejected| A
+    E --> G[In progress] --> H[Completed]
 ```
 
-**Option B: Local Installation**
-1. Install PostgreSQL 16+ and the PostGIS extension.
-2. Open your SQL terminal (psql) and run:
+### How a clash is found
+
+Two projects are compared when they belong to **different departments** and their **dates overlap**. PostGIS measures the real distance between them:
+
+| What the platform finds | Score | Risk |
+| :--- | :---: | :--- |
+| Both are on the same road | 85–100 | 🔴 Critical |
+| Within 150 m of each other | 60–85 | 🟠 High (critical at 85) |
+| Within 750 m of each other | 30–60 | 🟡 Medium (high at 60) |
+
+Closer projects score higher. On the same road, a longer overlap in dates scores higher.
+
+### Architecture
+
+```mermaid
+flowchart LR
+    U([Staff and citizens]) --> W[React website]
+    W -->|REST API| S[Express server]
+    S -->|live notifications| W
+    S --> R[Permissions<br/>and validation]
+    R --> L[Business logic]
+    L --> D[(PostgreSQL<br/>+ PostGIS)]
+```
+
+---
+
+## 🧠 Engineering highlights
+
+The parts that took the most thought:
+
+- **Simultaneous requests are safe.** If two clashing projects are submitted at the same moment, neither check would normally see the other. A database lock runs the checks one at a time, so the clash is still found.
+- **Approvers approve what they actually read.** If a project is edited while someone is reviewing it, their decision is refused until they have seen the new version.
+- **Permissions are enforced on the server.** There are five roles with department-level rules. The website uses the same rules to decide what to show, and a test fails if the two ever differ.
+- **Notifications arrive live.** They are sent only after the change is saved, and the website falls back to checking regularly if the connection drops.
+- **The first download is 60% smaller.** Splitting the JavaScript by page cut it from 466 KB to 187 KB compressed. Charts and maps load only where they are used.
+- **Accessibility is measured.** The landing page scores 100 for Accessibility, Best Practices and SEO in Lighthouse, tested locally on a production build.
+
+### 🔒 Security
+
+- Passwords are hashed with bcrypt, and common passwords are refused
+- Logins use an HttpOnly, SameSite cookie, so page scripts can't read them. They end on logout or a password change
+- All incoming data is validated with Zod
+- Login, sign-up, feedback and other sensitive actions are rate limited
+- Strict security headers, including a Content Security Policy
+- New staff accounts need an admin's approval, and important actions are recorded in an activity log
+
+### 🧪 Tests
+
+The tests start the real server on a temporary database. They cover the project life cycle, escalation, permissions, feedback, staff accounts and passwords, and the scoring rules.
+
+---
+
+## 🛠️ Tech stack
+
+| Layer | Tools |
+| :--- | :--- |
+| **Frontend** | React 19, Vite 8, Tailwind CSS, React Router, React Hook Form, Leaflet, Recharts, Framer Motion |
+| **Backend** | Node.js, Express 5, Sequelize, Socket.IO, Zod, JSON Web Tokens |
+| **Database** | PostgreSQL with PostGIS |
+| **Ready to deploy on** | Vercel (website), Render (server), Neon (database) |
+
+---
+
+## 🚀 Run it yourself
+
+You need [Node.js](https://nodejs.org) 20.19 or newer (22.12 or newer if you use version 22).
+
+### Quick look, no database needed
+
+```bash
+git clone https://github.com/Harsh20056/UDCP.git
+cd UDCP/Frontend
+npm install
+cp .env.example .env
+```
+
+Set `VITE_USE_MOCK=true` in `.env`, run `npm run dev` and open <http://localhost:5173>. The website then runs on built-in sample data. Click one of the demo accounts on the login page to look around.
+
+### Full setup
+
+**1. Database.** Use PostgreSQL 16 or newer with PostGIS. With Docker:
+
+```bash
+docker run -d --name udcp-postgres -e POSTGRES_PASSWORD=your_password -e POSTGRES_DB=udcp_db -p 5432:5432 postgis/postgis:16-3.4
+```
+
+<details>
+<summary>Without Docker</summary>
+
+Install PostgreSQL and PostGIS, then run this in `psql`:
+
 ```sql
 CREATE DATABASE udcp_db;
 \c udcp_db
 CREATE EXTENSION IF NOT EXISTS postgis;
 ```
 
----
+</details>
 
-### 2. Backend Setup
+**2. Server.** From the project folder:
 
-Open a terminal and navigate to the backend directory:
 ```bash
 cd Backend
-```
-
-1. **Install dependencies:**
-```bash
 npm install
-```
-
-2. **Configure environment variables:**
-```bash
 cp .env.example .env
 ```
-Open `.env` and set `DATABASE_URL` to your own Postgres login and `JWT_SECRET` to a new secret. The file explains each setting, and the server won't start with the example secret.
 
-3. **Database Migration & Seeding:**
-Run the following commands to set up the tables and populate demo data:
+In `.env`, set `DATABASE_URL` to your database and `JWT_SECRET` to a new secret. The file explains both, and the server won't start with the example secret. Then:
+
 ```bash
-npm run migrate  # creates the tables
-npm run seed     # adds the demo data
+npm run migrate   # creates the tables
+npm run seed      # adds the demo data
+npm run dev       # starts http://localhost:5000
 ```
 
-4. **Start the backend server:**
-```bash
-npm run dev
-```
-The server will be running at `http://localhost:5000`.
+**3. Website.** In a second terminal, from the project folder:
 
----
-
-### 3. Frontend Setup
-
-Open a new terminal window and navigate to the frontend directory:
 ```bash
 cd Frontend
-```
-
-1. **Install dependencies:**
-```bash
 npm install
-```
-
-2. **Configure environment variables:**
-```bash
 cp .env.example .env
+npm run dev       # starts http://localhost:5173
 ```
-The defaults work as they are. Set `VITE_USE_MOCK=true` to try the website on sample data, without a backend.
 
-3. **Start the frontend application:**
-```bash
-npm run dev
-```
-The app will be running at `http://localhost:5173`.
+If you did the quick look first, set `VITE_USE_MOCK` back to `false`.
 
----
-
-## ☁️ Deployment (Neon + Render + Vercel)
-
-1. **Neon:** create a database and copy its **direct** connection string (turn connection pooling off, so the host has no `-pooler`). End it with `?sslmode=verify-full`.
-2. **Render:** create the backend from `render.yaml` (New > Blueprint). Set `DATABASE_URL` to the Neon string and `CLIENT_URL` to the website's address. The tables are created during the build.
-3. **Vercel:** in `Frontend/vercel.json`, replace `YOUR-BACKEND.onrender.com` with the backend's address, then deploy the `Frontend` folder. The website calls `/api` on its own address and Vercel forwards it, which the login cookie needs.
-4. **Demo data (optional):** run `npm run seed` in `Backend` with `DATABASE_URL` set to the Neon string. Never run `npm run reset` on a database you want to keep: it deletes everything first.
-5. **Check visitor addresses:** enter a wrong password on the live site, then look at the activity log as admin. It must show your own address. If not, change `TRUST_PROXY` on Render, otherwise visitors share login limits.
-
----
-
-## 🔑 Demo Credentials
-After `npm run seed` you can log in with these accounts. Most are also one click away on the login page.
+### 🔑 Demo accounts
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
 | **Admin** | `admin@udcp.gov` | `Admin@123` |
-| **Planner (PWD)** | `planner@udcp.gov`, `planner.pwd@udcp.gov` | `Staff@123` |
-| **Planner (Water)** | `planner.water@udcp.gov` | `Staff@123` |
-| **Planner (Electricity)** | `planner.electricity@udcp.gov` | `Staff@123` |
-| **Planner (Telecom)** | `planner.telecom@udcp.gov` | `Staff@123` |
 | **Approver** | `approver@udcp.gov` | `Staff@123` |
-| **Field Engineer (Water)** | `engineer@udcp.gov` | `Staff@123` |
+| **Planner, roads (PWD)** | `planner.pwd@udcp.gov` | `Staff@123` |
+| **Planner, water** | `planner.water@udcp.gov` | `Staff@123` |
+| **Field engineer, water** | `engineer@udcp.gov` | `Staff@123` |
 | **Citizen** | `citizen@udcp.gov` | `Citizen@123` |
-| **Waiting for approval** | `pending.planner@udcp.gov`, `pending.engineer@udcp.gov` | `Staff@123` |
 
-The last two can log in once the admin approves them under Settings > Staff Management. The shared demo accounts can't be stopped, moved to another role or given a new password, because that would lock everyone else out.
+They are shared on purpose, so nobody can lock them, change their role or change their password. All names, projects and figures are made-up demo data.
 
-### Running the tests
-```bash
-cd Backend
-npm test
-```
-They start the server on their own temporary database, which is deleted afterwards. Your data is not touched. PostgreSQL has to be running on your computer.
+**Try this:** log in as the roads planner and submit a project on *Kolar Road* with dates that overlap the water department's sewer upgrade there. The clash appears straight away.
 
-To start over with fresh demo data, run `npm run reset` in `Backend`. **It deletes everything in the database first.**
+### Useful commands
 
-### Calling the API directly
-Login sets a cookie that lasts 8 hours. With cURL, save it and send it back:
-```bash
-curl -c cookies.txt -X POST http://localhost:5000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email": "admin@udcp.gov", "password": "Admin@123"}'
+Run these in `Backend`:
 
-curl -b cookies.txt http://localhost:5000/api/projects
-```
+| Command | What it does |
+| :--- | :--- |
+| `npm test` | Runs the tests on a temporary database. PostgreSQL must be running |
+| `npm run migrate` | Updates an existing database after pulling new code |
+| `npm run reset` | ⚠️ **Deletes everything**, then adds fresh demo data |
 
----
+<details>
+<summary><b>☁️ Deploying to Neon, Render and Vercel</b></summary>
 
-## 📁 Project Structure
+1. **Neon:** create a database and copy its **direct** connection string (turn connection pooling off, so the host has no `-pooler`). End it with `?sslmode=verify-full`.
+2. **Render:** create the server from `render.yaml` (New > Blueprint). Set `DATABASE_URL` to the Neon string and `CLIENT_URL` to the website's address. The tables are created during the build.
+3. **Vercel:** in `Frontend/vercel.json`, replace `YOUR-BACKEND.onrender.com` with the server's address, then deploy the `Frontend` folder. Vercel forwards `/api` to the server, which the login cookie needs.
+4. **Demo data (optional):** run `npm run seed` in `Backend` with `DATABASE_URL` set to the Neon string.
+5. **Check visitor addresses:** enter a wrong password on the live site, then open the activity log as admin. It must show your own address. If not, change `TRUST_PROXY` on Render, otherwise visitors share login limits.
+
+</details>
+
+<details>
+<summary><b>📁 Project structure</b></summary>
 
 ```
 UDCP/
-├── Backend/                 # Express server
+├── Backend/
 │   ├── server.js            # Starts the server
-│   ├── tests/               # Automatic tests (npm test)
-│   ├── .env.example         # Settings to copy to .env
+│   ├── tests/               # Automatic tests
 │   └── src/
-│       ├── app.js           # Express setup
-│       ├── config/          # Settings and constants
 │       ├── routes/          # API addresses and who may use them
 │       ├── middlewares/     # Login, permissions, limits, errors
 │       ├── validators/      # Rules for incoming data
 │       ├── controllers/     # Request handling
-│       ├── services/        # Business logic
+│       ├── services/        # Business logic, including clash detection
 │       ├── models/          # Database tables
 │       ├── migrations/      # Database changes
 │       ├── seeders/         # Demo data
 │       ├── sockets/         # Live notifications
+│       ├── config/          # Settings and constants
 │       └── utils/           # Small helpers
-├── Frontend/                # React website (Vite)
-│   ├── .env.example         # Settings to copy to .env
-│   ├── vercel.json          # Vercel: forwarding and security headers
-│   ├── public/              # Favicon
+├── Frontend/
+│   ├── vercel.json          # Forwarding and security headers
 │   └── src/
-│       ├── api/             # Calls to the server, and sample data (mock)
-│       ├── components/      # Reusable parts
-│       ├── config/          # Settings, constants, menu
-│       ├── context/         # Shared state (login, theme, notifications)
-│       ├── hooks/           # Shortcuts to the shared state
-│       ├── layouts/         # Page frames, sidebar, top bar
 │       ├── pages/           # One folder per section
+│       ├── components/      # Reusable parts
+│       ├── layouts/         # Page frames, sidebar, top bar
 │       ├── routes/          # Page addresses and access
+│       ├── context/         # Shared state: login, theme, notifications
+│       ├── hooks/           # Shortcuts to the shared state
+│       ├── api/             # Calls to the server, and sample data
+│       ├── config/          # Settings, constants, menu
 │       └── utils/           # Small helpers
-├── render.yaml              # Render: backend setup
-└── README.md
+├── docs/screenshots/        # Images in this file
+└── render.yaml              # Server setup for Render
 ```
 
-## 📝 License
-This project is licensed under the ISC License.
+</details>
+
+---
+
+## 👋 About
+
+Created by **Harsh Shrivastava** · [GitHub](https://github.com/Harsh20056)
+
+UDCP is a demonstration project and not an official government service. Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+
+Licensed under the ISC License.
