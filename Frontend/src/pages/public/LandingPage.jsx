@@ -369,8 +369,8 @@ export default function LandingPage() {
           {/* Logo */}
           <Link to={ROUTES.HOME} className="flex items-center gap-2">
             <div className="flex items-center gap-1">
-              <Building2 className="w-5 h-5 text-primary-700" />
-              <span className="font-bold text-primary-700 text-sm tracking-widest">UDCP</span>
+              <Building2 className="w-5 h-5 text-primary-700 dark:text-primary-400" />
+              <span className="font-bold text-primary-700 dark:text-primary-400 text-sm tracking-widest">UDCP</span>
             </div>
             {/* Elegant Tri-color flag indicator */}
             <div className="flex flex-col w-4 h-3 gap-0.5 ml-2 overflow-hidden rounded-[1px] opacity-80 select-none">
@@ -411,7 +411,7 @@ export default function LandingPage() {
 
             <Link
               to={ROUTES.LOGIN}
-              className="px-3 sm:px-4 py-2 whitespace-nowrap rounded-lg border border-primary-700 text-primary-700 text-sm font-semibold hover:bg-primary-50 transition-colors"
+              className="px-3 sm:px-4 py-2 whitespace-nowrap rounded-lg border border-primary-700 dark:border-primary-400 text-primary-700 dark:text-primary-400 text-sm font-semibold hover:bg-primary-50 dark:hover:bg-slate-800 transition-colors"
             >
               Log In
             </Link>
@@ -425,6 +425,7 @@ export default function LandingPage() {
         </div>
       </header>
 
+      <main>
       {/* ── Hero section ── */}
       <section className="max-w-7xl mx-auto px-6 py-12 md:py-16 grid md:grid-cols-2 gap-12 items-center min-h-[calc(100vh-64px)] relative overflow-hidden">
         {/* Diagonal Brush Stroke Indian Flag Watermark */}
@@ -444,7 +445,7 @@ export default function LandingPage() {
           <div className="space-y-4 relative z-10">
             <h1 className="text-5xl md:text-6xl font-black text-slate-900 dark:text-slate-100 leading-tight tracking-tight">
               One City.<br />One Platform.<br />
-              <span className="text-primary-700">One Plan.</span>
+              <span className="text-primary-700 dark:text-primary-400">One Plan.</span>
             </h1>
           </div>
 
@@ -473,7 +474,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-100 dark:border-slate-700">
             {STATS.map(stat => (
               <div key={stat.key}>
-                <p className="text-2xl font-black text-primary-700">{stats?.[stat.key] ?? '–'}</p>
+                <p className="text-2xl font-black text-primary-700 dark:text-primary-400">{stats?.[stat.key] ?? '–'}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{stat.label}</p>
               </div>
             ))}
@@ -504,7 +505,7 @@ export default function LandingPage() {
                 <CleanIndianFlag />
               </div>
               <div className="flex flex-col text-left">
-                <span className="text-[9px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-bold leading-none">Smart Cities Bhopal</span>
+                <span className="text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold leading-none">Smart Cities Bhopal</span>
                 <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 leading-tight">Govt of MP</span>
               </div>
             </motion.div>
@@ -602,7 +603,7 @@ export default function LandingPage() {
                   className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow relative z-10 text-center flex flex-col items-center group"
                 >
                   {/* Step counter */}
-                  <span className="absolute top-4 right-4 text-xs font-bold text-slate-300 dark:text-slate-600 group-hover:text-primary-400 transition-colors">
+                  <span className="absolute top-4 right-4 text-xs font-bold text-slate-500 dark:text-slate-400 group-hover:text-primary-400 transition-colors">
                     {step.number}
                   </span>
                   
@@ -645,7 +646,7 @@ export default function LandingPage() {
                 </div>
                 <div className="flex flex-col text-left">
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight group-hover:text-primary-700 dark:group-hover:text-primary-400 transition-colors">{dept.name}</span>
-                  <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 leading-snug">{dept.role}</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">{dept.role}</span>
                 </div>
               </motion.div>
             ))}
@@ -734,20 +735,22 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               to={ROUTES.REGISTER}
-              className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-white dark:bg-slate-900 text-primary-700 font-semibold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-800 transition-colors shadow-sm"
+              className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-white text-primary-700 font-semibold text-sm hover:bg-slate-100 transition-colors shadow-sm"
             >
               Register Department
               <ChevronRight className="w-4 h-4" />
             </Link>
             <Link
               to={ROUTES.CITIZEN}
-              className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl border-2 border-white/30 text-white font-semibold text-sm hover:bg-white dark:bg-slate-900/10 transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl border-2 border-white/30 text-white font-semibold text-sm hover:bg-white/10 transition-colors"
             >
               Citizen Portal
             </Link>
           </div>
         </div>
       </section>
+
+      </main>
 
       {/* ── Footer ── */}
       <footer className="bg-slate-900 py-8">
@@ -757,7 +760,7 @@ export default function LandingPage() {
             <span className="font-bold text-sm text-primary-400 tracking-widest">UDCP</span>
             <span className="text-slate-400 text-sm ml-2 font-medium">Bhopal Municipal Corporation</span>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-slate-500 text-xs">
+          <div className="flex flex-wrap items-center gap-4 text-slate-400 text-xs">
             <div className="flex items-center gap-1.5 border-r border-slate-800 pr-4">
               <Shield className="w-3.5 h-3.5 text-emerald-500" />
               <span>NIC Secure Gateway</span>
@@ -765,7 +768,7 @@ export default function LandingPage() {
             <div className="flex items-center gap-1.5 border-r border-slate-800 pr-4">
               <span>Digital India Initiative</span>
             </div>
-            <div className="text-slate-600">
+            <div>
               © 2026 BMC. All Rights Reserved.
             </div>
           </div>

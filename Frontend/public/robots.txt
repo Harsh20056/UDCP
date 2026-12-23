@@ -1,0 +1,3 @@
+# Search engines may visit every page. Staff pages need a login anyway.
+User-agent: *
+Allow: /
