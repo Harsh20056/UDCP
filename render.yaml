@@ -4,7 +4,7 @@ services:
     name: udcp-backend
     runtime: node
     plan: free
-    region: oregon
+    region: singapore # near India, and next to the database. It can't be changed later
     branch: main
     rootDir: Backend
     buildCommand: npm ci && npm run migrate
@@ -13,6 +13,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION # the version it was tested with
+        value: 24.12.0
       # Vercel and Render both sit in front of the app. To check it, enter a wrong password on
       # the live site: the activity log must show your own address, not one of theirs.
       - key: TRUST_PROXY

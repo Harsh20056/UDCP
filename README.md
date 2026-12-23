@@ -233,7 +233,7 @@ Run these in `Backend`:
 <details>
 <summary><b>☁️ Deploying to Neon, Render and Vercel</b></summary>
 
-1. **Neon:** create a database and copy its **direct** connection string (turn connection pooling off, so the host has no `-pooler`). End it with `?sslmode=verify-full`.
+1. **Neon:** create a database in **Singapore** (the region `render.yaml` uses) and copy its **direct** connection string (turn connection pooling off, so the host has no `-pooler`). End it with `?sslmode=verify-full`.
 2. **Render:** create the server from `render.yaml` (New > Blueprint). Set `DATABASE_URL` to the Neon string and `CLIENT_URL` to the website's address. The tables are created during the build.
 3. **Vercel:** in `Frontend/vercel.json`, replace `YOUR-BACKEND.onrender.com` with the server's address, then deploy the `Frontend` folder. Vercel forwards `/api` to the server, which the login cookie needs.
 4. **Demo data (optional):** run `npm run seed` in `Backend` with `DATABASE_URL` set to the Neon string.

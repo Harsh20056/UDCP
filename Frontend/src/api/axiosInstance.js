@@ -1,14 +1,17 @@
 import axios from 'axios';
 import { ENV } from '../config/env.js';
+import { watchSlowRequests } from './slowRequests.js';
 
 const axiosInstance = axios.create({
   baseURL: ENV.API_BASE_URL,
-  timeout: 10000,
+  timeout: 90000, // a sleeping server needs about a minute to start
   withCredentials: true, // send the login cookie
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+watchSlowRequests(axiosInstance);
 
 // ─── Response interceptor — handle auth errors globally ───────────────────────
 axiosInstance.interceptors.response.use(
