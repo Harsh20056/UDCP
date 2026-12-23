@@ -21,7 +21,6 @@ import PageErrorPage from '../pages/error/PageErrorPage.jsx';
 // Public pages
 const LoginPage = lazy(() => import('../pages/public/LoginPage.jsx'));
 const RegisterPage = lazy(() => import('../pages/public/RegisterPage.jsx'));
-const ForgotPasswordPage = lazy(() => import('../pages/public/ForgotPasswordPage.jsx'));
 const PendingApprovalPage = lazy(() => import('../pages/public/PendingApprovalPage.jsx'));
 
 // Staff pages
@@ -61,7 +60,6 @@ const router = createBrowserRouter([
     children: pages([
       { path: ROUTES.LOGIN,            element: <LoginPage /> },
       { path: ROUTES.REGISTER,         element: <RegisterPage /> },
-      { path: ROUTES.FORGOT_PASSWORD,  element: <ForgotPasswordPage /> },
       { path: ROUTES.PENDING_APPROVAL, element: <PendingApprovalPage /> },
     ]),
   },

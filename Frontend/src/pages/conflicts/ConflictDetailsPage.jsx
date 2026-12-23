@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { 
-  ArrowLeft, MapPin, Calendar, CheckCircle, Sparkles, AlertCircle, Info, ChevronRight 
+  ArrowLeft, MapPin, Calendar, CheckCircle, Lightbulb, AlertCircle, Info, ChevronRight 
 } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance.js';
 import { ENDPOINTS } from '../../api/endpoints.js';
@@ -233,13 +233,13 @@ export default function ConflictDetailsPage() {
           </div>
         </div>
 
-        {/* Right Column: AI recommendations / actions */}
+        {/* Right Column: suggested actions and controls */}
         <div className="space-y-6">
-          {/* AI suggestion panel */}
+          {/* Suggested actions */}
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-card space-y-4">
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <Sparkles className="w-4.5 h-4.5 text-primary" />
-              AI Suggestions
+              <Lightbulb className="w-4.5 h-4.5 text-primary" />
+              Suggested Actions
             </h3>
             <ul className="space-y-3">
               {conflict.suggestedActions.map((action, idx) => (

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   AlertTriangle, Filter, Search, X, CheckCircle, 
-  ArrowRight, Calendar, MapPin, Sparkles, AlertCircle, Info, ChevronRight
+  ArrowRight, Calendar, MapPin, Lightbulb, AlertCircle, Info, ChevronRight
 } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance.js';
 import { ENDPOINTS } from '../../api/endpoints.js';
@@ -495,11 +495,11 @@ export default function ConflictsListPage() {
                       </div>
                     </div>
 
-                    {/* AI suggestions */}
+                    {/* Suggested actions */}
                     <div>
                       <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4 text-primary" />
-                        AI Recommended Actions
+                        <Lightbulb className="w-4 h-4 text-primary" />
+                        Suggested Actions
                       </h4>
                       <ul className="space-y-2">
                         {selectedConflict.suggestedActions.map((action, idx) => (
