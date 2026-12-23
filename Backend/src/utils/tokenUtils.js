@@ -1,3 +1,4 @@
+const { randomUUID } = require('crypto');
 const jwt = require('jsonwebtoken');
 const env = require('../config/env');
 
@@ -15,7 +16,11 @@ const cookieOptions = {
 };
 
 function signToken(payload) {
-  return jwt.sign(payload, env.JWT_SECRET, { algorithm: ALGORITHM, expiresIn: EXPIRES_IN_SECONDS });
+  return jwt.sign(payload, env.JWT_SECRET, {
+    algorithm: ALGORITHM,
+    expiresIn: EXPIRES_IN_SECONDS,
+    jwtid: randomUUID(), // lets one login be ended without touching the others
+  });
 }
 
 function verifyToken(token) {

@@ -93,7 +93,7 @@ export default function ConflictDetailsPage() {
       setConflict(prev => prev ? { ...prev, status: 'RESOLVED' } : null);
       refreshCounts();
     } catch (err) {
-      alert('Failed to resolve conflict. Please try again.');
+      alert(err.response?.data?.message || 'Failed to resolve conflict. Please try again.');
     } finally {
       setActionLoading(false);
     }

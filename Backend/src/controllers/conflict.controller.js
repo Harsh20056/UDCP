@@ -121,12 +121,17 @@ async function getById(req, res, next) {
 
 async function resolve(req, res, next) {
   try {
-    const conflict = await Conflict.findByPk(req.params.id);
-    if (!conflict) return res.status(404).json({ message: 'Conflict not found' });
-
-    conflict.status = 'RESOLVED';
-    conflict.resolved_at = new Date();
-    await conflict.save();
+    // Of two decisions at once only the first counts, so the resolved date stays correct
+    const [count, [conflict]] = await Conflict.update(
+      { status: 'RESOLVED', resolved_at: new Date() },
+      { where: { id: req.params.id, status: { [Sequelize.Op.ne]: 'RESOLVED' } }, returning: true }
+    );
+    if (!count) {
+      const exists = await Conflict.findByPk(req.params.id, { attributes: ['id'] });
+      return exists
+        ? res.status(409).json({ message: 'This conflict has already been resolved.' })
+        : res.status(404).json({ message: 'Conflict not found' });
+    }
 
     await AuditLog.create({
       user_id: req.user.id,

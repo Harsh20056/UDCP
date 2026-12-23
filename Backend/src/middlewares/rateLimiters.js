@@ -38,6 +38,8 @@ const registerLimiter = limiter(10, 60 * MINUTE);
 const feedbackLimiter = limiter(10, 60 * MINUTE);
 // Reading the public pages: far above normal use, only there to stop floods
 const publicReadLimiter = limiter(300, MINUTE);
+// Creating, editing and deleting projects, per person. Must run after authenticate.
+const projectChangeLimiter = limiter(60, MINUTE, { keyGenerator: (req) => req.user.id });
 
 module.exports = {
   loginIpLimiter,
@@ -45,4 +47,5 @@ module.exports = {
   registerLimiter,
   feedbackLimiter,
   publicReadLimiter,
+  projectChangeLimiter,
 };

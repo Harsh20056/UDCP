@@ -5,6 +5,14 @@ const { canSeeNotification } = require('../utils/access');
 let io = null;
 function setIO(ioInstance) { io = ioInstance; }
 
+/** Stop live notices for a login that has ended. */
+function disconnectLogin(loginId) {
+  if (!io) return;
+  for (const socket of io.sockets.sockets.values()) {
+    if (socket.loginId === loginId) socket.disconnect(true);
+  }
+}
+
 /**
  * Create a notification and optionally emit via Socket.io.
  */
@@ -112,4 +120,4 @@ async function notifyConflictDetected(project, conflict, transaction) {
   return notif;
 }
 
-module.exports = { createNotification, createCommunicationLog, notifyStatusChange, notifyConflictDetected, setIO };
+module.exports = { disconnectLogin, createNotification, createCommunicationLog, notifyStatusChange, notifyConflictDetected, setIO };

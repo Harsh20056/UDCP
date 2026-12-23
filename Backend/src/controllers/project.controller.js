@@ -43,15 +43,6 @@ async function create(req, res, next) {
 async function update(req, res, next) {
   try {
     const project = await projectService.updateProject(req.params.id, req.body, req.user);
-
-    await AuditLog.create({
-      user_id: req.user.id,
-      action: 'PROJECT_UPDATED',
-      target_type: 'project',
-      target_id: project.id,
-      details: `Updated project: ${project.name}`,
-    });
-
     return res.json(project);
   } catch (err) {
     if (err.statusCode === 404) return res.status(404).json({ message: err.message });

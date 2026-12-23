@@ -79,18 +79,20 @@ async function transitionStatus(projectId, newStatus, user, comment = null, oute
 
 /**
  * Approve or reject a project that is waiting for a decision.
- * The approval row is locked, so of two decisions at once only the first counts.
+ * The project is locked, so of two decisions at once only the first counts and nothing
+ * can change while deciding. A project changed since the approver loaded it is refused.
  *
  * @param {'APPROVED'|'REJECTED'} decision
  * @returns {{ approval: object, project: object }}
  */
-async function decideApproval(projectId, decision, user, comment) {
+async function decideApproval(projectId, decision, user, { comment, projectUpdatedAt }) {
   return sequelize.transaction(async (transaction) => {
-    const approval = await Approval.findOne({
-      where: { project_id: projectId },
+    const current = await Project.findByPk(projectId, {
+      attributes: ['id', 'updatedAt'],
       lock: transaction.LOCK.UPDATE,
       transaction,
     });
+    const approval = current && await Approval.findOne({ where: { project_id: projectId }, transaction });
     if (!approval) {
       const err = new Error('Approval not found');
       err.statusCode = 404;
@@ -98,6 +100,12 @@ async function decideApproval(projectId, decision, user, comment) {
     }
     if (approval.status !== 'PENDING') {
       const err = new Error(`This project has already been ${approval.status.toLowerCase()}.`);
+      err.statusCode = 409;
+      throw err;
+    }
+
+    if (current.updatedAt.getTime() !== Date.parse(projectUpdatedAt)) {
+      const err = new Error('This project was changed after you opened this page. Please check the new details before deciding.');
       err.statusCode = 409;
       throw err;
     }

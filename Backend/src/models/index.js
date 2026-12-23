@@ -22,6 +22,7 @@ db.Notification = require('./notification.model')(sequelize, Sequelize.DataTypes
 db.NotificationRead = require('./notificationRead.model')(sequelize, Sequelize.DataTypes);
 db.CommunicationLog = require('./communicationLog.model')(sequelize, Sequelize.DataTypes);
 db.AuditLog = require('./auditLog.model')(sequelize, Sequelize.DataTypes);
+db.RevokedLogin = require('./revokedLogin.model')(sequelize, Sequelize.DataTypes);
 
 // ─── Associations ─────────────────────────────────────────────────────────────
 

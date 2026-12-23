@@ -170,7 +170,7 @@ export default function ConflictsListPage() {
       setSelectedConflict(prev => prev && prev.id === id ? { ...prev, status: 'RESOLVED' } : prev);
       refreshCounts();
     } catch (err) {
-      alert('Failed to resolve conflict. Please try again.');
+      alert(err.response?.data?.message || 'Failed to resolve conflict. Please try again.');
     } finally {
       setDetailsLoading(false);
     }

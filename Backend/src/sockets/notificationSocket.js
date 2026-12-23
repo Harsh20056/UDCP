@@ -1,4 +1,4 @@
-const { verifyToken, readSessionToken } = require('../utils/tokenUtils');
+const { readLogin, isLoggedOut } = require('../services/session.service');
 const { User } = require('../models');
 
 /**
@@ -8,18 +8,19 @@ const { User } = require('../models');
  */
 function setupNotificationSocket(io) {
   io.use(async (socket, next) => {
-    const token = readSessionToken(socket.handshake.headers);
-    if (!token) return next(new Error('Authentication required'));
+    const login = readLogin(socket.handshake.headers);
+    if (!login) return next(new Error('Authentication required'));
 
     try {
-      const decoded = verifyToken(token);
-      const user = await User.findByPk(decoded.userId, { attributes: ['id', 'role', 'department', 'status'] });
+      if (await isLoggedOut(login)) return next(new Error('Authentication required'));
+      const user = await User.findByPk(login.userId, { attributes: ['id', 'role', 'department', 'status'] });
       if (!user || user.status !== 'ACTIVE') return next(new Error('Account not active'));
       socket.user = user.toJSON();
-      socket.expiresAt = decoded.exp * 1000;
+      socket.loginId = login.jti;
+      socket.expiresAt = login.exp * 1000;
       next();
     } catch (err) {
-      next(new Error('Invalid token'));
+      next(new Error('Could not connect'));
     }
   });
 

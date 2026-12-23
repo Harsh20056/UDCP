@@ -391,7 +391,11 @@ export function setupMockAdapter() {
     let filtered = [...approvals];
     const params = config.params || {};
     if (params.status) filtered = filtered.filter(a => a.status.toLowerCase() === params.status.toLowerCase());
-    return [200, { data: filtered, total: filtered.length }];
+    const data = filtered.map(a => {
+      const p = projects.find(x => x.id === a.projectId);
+      return p ? { ...a, description: p.description, budget: p.budget, startDate: p.startDate, endDate: p.endDate, address: p.location?.address, projectUpdatedAt: p.updatedAt } : a;
+    });
+    return [200, { data, total: data.length }];
   });
 
   // POST /approvals/:projectId/approve

@@ -1,26 +1,29 @@
-const { verifyToken, readSessionToken } = require('../utils/tokenUtils');
+const { readSessionToken } = require('../utils/tokenUtils');
+const { readLogin, isLoggedOut } = require('../services/session.service');
 const { User } = require('../models');
 
 /**
  * Verifies the login token from the session cookie and attaches req.user.
  */
 async function authenticate(req, res, next) {
-  const token = readSessionToken(req.headers);
-  if (!token) {
+  if (!readSessionToken(req.headers)) {
     return res.status(401).json({ success: false, error: { message: 'Unauthorized', code: 'NO_TOKEN' } });
   }
 
-  let decoded;
-  try {
-    decoded = verifyToken(token);
-  } catch {
+  const login = readLogin(req.headers);
+  if (!login) {
     return res.status(401).json({ success: false, error: { message: 'Invalid or expired token', code: 'INVALID_TOKEN' } });
   }
 
   try {
-    const user = await User.findByPk(decoded.userId, {
-      attributes: { exclude: ['password_hash'] },
-    });
+    const [user, loggedOut] = await Promise.all([
+      User.findByPk(login.userId, { attributes: { exclude: ['password_hash'] } }),
+      isLoggedOut(login),
+    ]);
+
+    if (loggedOut) {
+      return res.status(401).json({ success: false, error: { message: 'You have logged out', code: 'LOGGED_OUT' } });
+    }
 
     if (!user) {
       return res.status(401).json({ success: false, error: { message: 'User not found', code: 'USER_NOT_FOUND' } });

@@ -1,8 +1,9 @@
 const { Op, Sequelize } = require('sequelize');
-const { Project, Conflict, User, ProjectTimeline, sequelize } = require('../models');
+const { Project, Conflict, User, ProjectTimeline, Approval, AuditLog, sequelize } = require('../models');
 const { departmentScope } = require('../utils/access');
 const { can } = require('../utils/permissions');
 const conflictDetectionService = require('./conflictDetection.service');
+const notificationService = require('./notification.service');
 
 /**
  * Format a project row for API response — matches the frontend mock shape exactly.
@@ -289,11 +290,62 @@ async function lockForChange(id, user, action, context, transaction) {
 async function updateProject(id, data, user) {
   return sequelize.transaction(async (transaction) => {
     await lockForChange(id, user, 'project:edit', { department: data.department }, transaction);
-    return saveProjectChanges(id, data, transaction);
+    return saveProjectChanges(id, data, user, transaction);
   });
 }
 
-async function saveProjectChanges(id, data, transaction) {
+const EDITABLE = {
+  name: 'name',
+  department: 'department',
+  budget: 'budget',
+  startDate: 'start date',
+  endDate: 'end date',
+  priority: 'priority',
+  assignedOfficer: 'assigned officer',
+  description: 'description',
+  location: 'location',
+};
+
+/** What an edit changed: the old and new values, and a sentence describing them. */
+function describeChanges(before, after) {
+  const changed = Object.keys(EDITABLE).filter(k => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+  const pick = (project) => Object.fromEntries(changed.map(k => [k, project[k]]));
+  const text = changed.map(k => (
+    // Too long to spell out; the log keeps both versions
+    ['description', 'location'].includes(k) ? EDITABLE[k] : `${EDITABLE[k]} from ${before[k] || 'none'} to ${after[k] || 'none'}`
+  )).join(', ');
+  return { changed, before: pick(before), after: pick(after), text };
+}
+
+/** Log an edit with its old and new values, and tell approvers if they are deciding on this project. */
+async function recordEdit(existing, updated, user, transaction) {
+  const changes = describeChanges(existing, updated);
+  if (changes.changed.length === 0) return;
+
+  await AuditLog.create({
+    user_id: user.id,
+    action: 'PROJECT_UPDATED',
+    target_type: 'project',
+    target_id: updated.id,
+    details: `Updated project: ${updated.name}. Changed ${changes.text}.`,
+    before_state: changes.before,
+    after_state: changes.after,
+  }, { transaction });
+
+  const waiting = await Approval.count({ where: { project_id: updated.id, status: 'PENDING' }, transaction });
+  if (waiting) {
+    await notificationService.createNotification({
+      type: 'PROJECT_UPDATED',
+      title: `Changed During Review: ${updated.name}`,
+      message: `${user.name} changed ${changes.text}. Please check it before deciding.`,
+      related_project_id: updated.id,
+      recipient_roles: ['admin', 'approver'],
+      is_read: false,
+    }, transaction);
+  }
+}
+
+async function saveProjectChanges(id, data, user, transaction) {
   const existing = await getProjectById(id, transaction);
 
   // Only one of the dates may have been sent, so compare against the stored one
@@ -340,6 +392,7 @@ async function saveProjectChanges(id, data, transaction) {
     if (whereAndWhen(updated) !== whereAndWhen(existing)) {
       await conflictDetectionService.checkForConflicts(updated, transaction);
     }
+    await recordEdit(existing, updated, user, transaction);
   }
 
   return getProjectById(id, transaction);

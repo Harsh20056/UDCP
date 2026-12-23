@@ -1,4 +1,5 @@
 const authService = require('../services/auth.service');
+const { readLogin, endLogin } = require('../services/session.service');
 const { setSessionCookie, clearSessionCookie } = require('../utils/tokenUtils');
 
 async function login(req, res, next) {
@@ -32,9 +33,15 @@ async function register(req, res, next) {
 }
 
 // Needs no valid login, so an expired session can be cleared too
-function logout(req, res) {
+async function logout(req, res, next) {
   clearSessionCookie(res);
-  return res.status(204).end();
+  try {
+    const login = readLogin(req.headers);
+    if (login) await endLogin(login);
+    return res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
 }
 
 module.exports = { login, register, logout };

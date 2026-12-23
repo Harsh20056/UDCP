@@ -13,6 +13,8 @@ import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
 import DepartmentTag from '../../components/common/DepartmentTag.jsx';
 import PriorityTag from '../../components/common/PriorityTag.jsx';
 import StatusBadge from '../../components/common/StatusBadge.jsx';
+import { formatCurrency } from '../../utils/formatters.js';
+import { formatDate } from '../../utils/dateUtils.js';
 
 const MIN_REJECT_REASON = 10; // the server enforces the same minimum
 
@@ -61,6 +63,11 @@ export default function ApprovalsPage() {
     fetchData();
   }, []);
 
+  // Someone changed or decided this project in the meantime: show how it is now
+  const showLatestIfOutdated = async (err) => {
+    if (err.response?.status === 409) await fetchData();
+  };
+
   const handleApprove = async (approval) => {
     const comment = reviewerNotes[approval.id] || '';
     try {
@@ -69,6 +76,7 @@ export default function ApprovalsPage() {
       // POST /approvals/:projectId/approve
       await axiosInstance.post(ENDPOINTS.APPROVAL_APPROVE(approval.projectId), {
         comment,
+        projectUpdatedAt: approval.projectUpdatedAt, // refused if the project changed since
         reviewedBy: user?.name || 'Approver Office',
       });
 
@@ -98,6 +106,7 @@ export default function ApprovalsPage() {
       setReviewerNotes(prev => ({ ...prev, [approval.id]: '' }));
     } catch (err) {
       setNoteErrors(prev => ({ ...prev, [approval.id]: serverMessage(err, 'Could not approve the project. Please try again.') }));
+      await showLatestIfOutdated(err);
     } finally {
       setSubmittingId(null);
     }
@@ -121,6 +130,7 @@ export default function ApprovalsPage() {
       // POST /approvals/:projectId/reject
       await axiosInstance.post(ENDPOINTS.APPROVAL_REJECT(approval.projectId), {
         comment,
+        projectUpdatedAt: approval.projectUpdatedAt, // refused if the project changed since
         reviewedBy: user?.name || 'Approver Office',
       });
 
@@ -150,6 +160,7 @@ export default function ApprovalsPage() {
       setReviewerNotes(prev => ({ ...prev, [approval.id]: '' }));
     } catch (err) {
       setNoteError(serverMessage(err, 'Could not reject the project. Please try again.'));
+      await showLatestIfOutdated(err);
     } finally {
       setSubmittingId(null);
     }
@@ -402,6 +413,26 @@ export default function ApprovalsPage() {
                     </div>
                   </div>
 
+                  {/* What is being approved */}
+                  <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-3 text-sm">
+                    {[
+                      ['Budget', formatCurrency(approval.budget)],
+                      ['Dates', `${formatDate(approval.startDate)} to ${formatDate(approval.endDate)}`],
+                      ['Location', approval.address || 'Not given'],
+                    ].map(([label, value]) => (
+                      <div key={label} className="min-w-0">
+                        <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</dt>
+                        <dd className="mt-0.5 text-slate-800 dark:text-slate-200 break-words">{value}</dd>
+                      </div>
+                    ))}
+                    {approval.description && (
+                      <div className="sm:col-span-3 min-w-0">
+                        <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">Description</dt>
+                        <dd className="mt-0.5 text-slate-700 dark:text-slate-300 break-words whitespace-pre-line max-h-40 overflow-y-auto">{approval.description}</dd>
+                      </div>
+                    )}
+                  </dl>
+
                   {/* Progressive Stepper */}
                   {renderStepper(approval.history, approval.status, approval.currentStage)}
 
@@ -467,7 +498,7 @@ export default function ApprovalsPage() {
                     <button
                       onClick={() => handleApprove(approval)}
                       disabled={submittingId === approval.id}
-                      className="flex-1 bg-green-600 text-white font-semibold text-xs py-2.5 px-4 rounded-lg shadow-sm hover:bg-green-700 transition-colors flex items-center justify-center gap-1.5 h-10"
+                      className="flex-1 lg:flex-none bg-green-600 text-white font-semibold text-xs py-2.5 px-4 rounded-lg shadow-sm hover:bg-green-700 transition-colors flex items-center justify-center gap-1.5 h-10"
                     >
                       <ThumbsUp className="w-3.5 h-3.5" />
                       Approve
@@ -476,7 +507,7 @@ export default function ApprovalsPage() {
                     <button
                       onClick={() => handleReject(approval)}
                       disabled={submittingId === approval.id}
-                      className="flex-1 border border-red-200 text-red-650 hover:bg-red-50 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-950/20 font-semibold text-xs py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-1.5 h-10"
+                      className="flex-1 lg:flex-none border border-red-200 text-red-650 hover:bg-red-50 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-950/20 font-semibold text-xs py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-1.5 h-10"
                     >
                       <X className="w-3.5 h-3.5" />
                       Reject
@@ -486,7 +517,7 @@ export default function ApprovalsPage() {
                       <button
                         onClick={() => handleEscalate(approval)}
                         disabled={submittingId === approval.id}
-                        className="flex-1 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-semibold text-xs py-2 text-center underline lg:mt-2"
+                        className="flex-1 lg:flex-none text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-semibold text-xs py-2 text-center underline lg:mt-2"
                       >
                         Escalate to Board
                       </button>

@@ -29,7 +29,11 @@ app.get('/health', (req, res) => {
 });
 
 // ─── API Routes ─────────────────────────────────────────────────────────────
-app.use('/api', routes);
+// Vercel forwards these replies: tell it, and browsers, never to keep a copy
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+}, routes);
 
 // ─── Centralized Error Handler (must be last) ──────────────────────────────
 app.use(errorHandler);

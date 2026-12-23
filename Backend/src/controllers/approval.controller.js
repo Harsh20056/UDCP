@@ -11,7 +11,7 @@ async function list(req, res, next) {
       where,
       include: [{
         model: Project,
-        attributes: ['id', 'name', 'department', 'priority', 'status'],
+        attributes: ['id', 'name', 'department', 'priority', 'status', 'description', 'budget', 'start_date', 'end_date', 'address', 'updatedAt'],
       },
       { model: User, as: 'submitter', attributes: ['name'] },
       { model: User, as: 'reviewer', attributes: ['name'] }],
@@ -44,6 +44,12 @@ async function list(req, res, next) {
         department: aj.Project ? aj.Project.department : '',
         status: aj.status,
         priority: aj.Project ? aj.Project.priority : '',
+        description: aj.Project ? aj.Project.description : '',
+        budget: aj.Project ? parseFloat(aj.Project.budget) || 0 : 0,
+        startDate: aj.Project ? aj.Project.start_date : null,
+        endDate: aj.Project ? aj.Project.end_date : null,
+        address: aj.Project ? aj.Project.address : '',
+        projectUpdatedAt: aj.Project ? aj.Project.updatedAt : null,
         submittedBy: aj.submitted_by,
         submittedByName: aj.submitter ? aj.submitter.name : null,
         submittedAt: aj.submitted_at,
@@ -66,7 +72,7 @@ function decide(decision) {
   return async (req, res, next) => {
     try {
       const { projectId } = req.params;
-      const { approval, project } = await decideApproval(projectId, decision, req.user, req.body.comment);
+      const { approval, project } = await decideApproval(projectId, decision, req.user, req.body);
 
       const history = await ProjectTimeline.findAll({
         where: { project_id: projectId },
