@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://YOUR-BACKEND.onrender.com/api/$1"
+      "destination": "https://udcp-backend-h0k8.onrender.com/api/$1"
     },
     {
       "source": "/((?!assets/).*)",
