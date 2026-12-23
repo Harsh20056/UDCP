@@ -170,24 +170,13 @@ Set `VITE_USE_MOCK=true` in `.env`, run `npm run dev` and open <http://localhost
 
 ### Full setup
 
-**1. Database.** Use PostgreSQL 16 or newer with PostGIS. With Docker:
-
-```bash
-docker run -d --name udcp-postgres -e POSTGRES_PASSWORD=your_password -e POSTGRES_DB=udcp_db -p 5432:5432 postgis/postgis:16-3.4
-```
-
-<details>
-<summary>Without Docker</summary>
-
-Install PostgreSQL and PostGIS, then run this in `psql`:
+**1. Database.** Install [PostgreSQL](https://www.postgresql.org/download/) 16 or newer with the [PostGIS](https://postgis.net/documentation/getting_started/) extension. Then run this in `psql`:
 
 ```sql
 CREATE DATABASE udcp_db;
 \c udcp_db
 CREATE EXTENSION IF NOT EXISTS postgis;
 ```
-
-</details>
 
 **2. Server.** From the project folder:
 
