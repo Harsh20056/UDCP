@@ -152,19 +152,6 @@ export function setupMockAdapter() {
     return [201, { user: safeUser }];
   });
 
-  // POST /auth/forgot-password
-  mock.onPost('/auth/forgot-password').reply((config) => {
-    const { email } = JSON.parse(config.data);
-    const user = users.find(u => u.email === email);
-    if (!user) return [404, { message: 'Email not found.' }];
-    return [200, { message: 'OTP sent to your registered email (simulated).' }];
-  });
-
-  // POST /auth/reset-password
-  mock.onPost('/auth/reset-password').reply(() => {
-    return [200, { message: 'Password reset successful (simulated).' }];
-  });
-
   // GET /auth/me
   mock.onGet('/auth/me').reply((config) => {
     const auth = config.headers?.Authorization;
@@ -486,6 +473,12 @@ export function setupMockAdapter() {
     }
 
     return [200, { data: filtered, total: filtered.length, unread: filtered.filter(n => !n.read).length }];
+  });
+
+  // POST /notifications/read-all
+  mock.onPost('/notifications/read-all').reply(() => {
+    notifications = notifications.map(n => ({ ...n, read: true }));
+    return [200, { message: 'All marked as read.' }];
   });
 
   // POST /notifications/:id/read

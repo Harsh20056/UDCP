@@ -1,11 +1,9 @@
 const { z } = require('zod');
+const { text } = require('./common');
 
-const approveUserSchema = z.object({
-  comment: z.string().optional(),
+// The website sends no comment for either decision
+const decideUserSchema = z.object({
+  comment: text(1000).optional(),
 });
 
-const rejectUserSchema = z.object({
-  comment: z.string().min(5, 'Rejection reason is required'),
-});
-
-module.exports = { approveUserSchema, rejectUserSchema };
+module.exports = { decideUserSchema };

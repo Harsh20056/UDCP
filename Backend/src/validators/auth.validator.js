@@ -1,24 +1,29 @@
 const { z } = require('zod');
 const { ROLES, DEPARTMENT_VALUES } = require('../config/constants');
+const { text, requiredText } = require('./common');
 
 // Stored in lowercase so one address cannot be registered twice
-const email = z.string().trim().toLowerCase().email();
+const email = text(254).toLowerCase().email();
+
+// bcrypt ignores everything after 72 bytes
+const newPassword = z.string().min(6, 'must be at least 6 characters')
+  .refine(p => Buffer.byteLength(p) <= 72, { message: 'must be at most 72 characters' });
 
 const registerCitizenSchema = z.object({
-  name: z.string().min(2).max(100),
+  name: requiredText(2, 100),
   email,
-  password: z.string().min(6),
+  password: newPassword,
   accountType: z.literal('citizen'),
 });
 
 const registerStaffSchema = z.object({
-  name: z.string().min(2).max(100),
+  name: requiredText(2, 100),
   email,
-  password: z.string().min(6),
+  password: newPassword,
   accountType: z.literal('staff'),
   role: z.enum([ROLES.DEPARTMENT_PLANNER, ROLES.APPROVER, ROLES.FIELD_ENGINEER]),
   department: z.enum(DEPARTMENT_VALUES),
-  phone: z.string().optional(),
+  phone: text(20).optional(),
 });
 
 const registerSchema = z.discriminatedUnion('accountType', [
@@ -28,21 +33,10 @@ const registerSchema = z.discriminatedUnion('accountType', [
 
 const loginSchema = z.object({
   email,
-  password: z.string().min(1),
-});
-
-const forgotPasswordSchema = z.object({
-  email,
-});
-
-const resetPasswordSchema = z.object({
-  token: z.string().min(1),
-  password: z.string().min(6),
+  password: z.string().min(1).max(200),
 });
 
 module.exports = {
   registerSchema,
   loginSchema,
-  forgotPasswordSchema,
-  resetPasswordSchema,
 };

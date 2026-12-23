@@ -206,6 +206,7 @@ export default function FeedbackFormPage() {
               type="text"
               placeholder="e.g. John Doe"
               value={fullName}
+              maxLength={100}
               onChange={(e) => setFullName(e.target.value)}
               className="w-full h-10 px-3 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
             />
@@ -217,6 +218,7 @@ export default function FeedbackFormPage() {
               type="email"
               placeholder="e.g. john@example.com"
               value={emailAddress}
+              maxLength={254}
               onChange={(e) => setEmailAddress(e.target.value)}
               className="w-full h-10 px-3 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
             />
@@ -229,6 +231,7 @@ export default function FeedbackFormPage() {
             type="tel"
             placeholder="e.g. +91-9876543210"
             value={phoneNumber}
+            maxLength={20}
             onChange={(e) => setPhoneNumber(e.target.value)}
             className="w-full h-10 px-3 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
           />
@@ -241,6 +244,7 @@ export default function FeedbackFormPage() {
           </label>
           <textarea
             value={message}
+            maxLength={2000}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Describe your inquiry, report layout closure issues, or specify feedback notes..."
             rows={4}

@@ -8,14 +8,14 @@ import { useAuth } from '../../hooks/useAuth.js';
 import LocationPicker from './LocationPicker.jsx';
 
 const projectSchema = z.object({
-  name: z.string().min(3, 'Name must be at least 3 characters'),
-  description: z.string().min(10, 'Description must be at least 10 characters'),
+  name: z.string().min(3, 'Name must be at least 3 characters').max(200, 'Name must be at most 200 characters'),
+  description: z.string().min(10, 'Description must be at least 10 characters').max(5000, 'Description must be at most 5000 characters'),
   department: z.string().min(1, 'Department is required'),
-  budget: z.number().min(0, 'Budget must be positive'),
+  budget: z.number('Enter a budget').positive('Budget must be greater than 0').max(1e12, 'Budget is too large'),
   priority: z.string().min(1, 'Priority is required'),
   startDate: z.string().min(1, 'Start date is required'),
   endDate: z.string().min(1, 'End date is required'),
-  locationName: z.string().min(1, 'Location name is required'),
+  locationName: z.string().min(1, 'Location name is required').max(200, 'Location name must be at most 200 characters'),
   lat: z.number('Click the map or enter a latitude').min(-90, 'Must be between -90 and 90').max(90, 'Must be between -90 and 90'),
   lng: z.number('Click the map or enter a longitude').min(-180, 'Must be between -180 and 180').max(180, 'Must be between -180 and 180'),
 }).refine(data => new Date(data.startDate) <= new Date(data.endDate), {

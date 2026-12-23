@@ -35,13 +35,11 @@ const loginAccountLimiter = limiter(10, 15 * MINUTE, {
 });
 
 const registerLimiter = limiter(10, 60 * MINUTE);
-const passwordResetLimiter = limiter(5, 15 * MINUTE);
 const feedbackLimiter = limiter(10, 60 * MINUTE);
 
 module.exports = {
   loginIpLimiter,
   loginAccountLimiter,
   registerLimiter,
-  passwordResetLimiter,
   feedbackLimiter,
 };

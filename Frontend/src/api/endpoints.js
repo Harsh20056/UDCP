@@ -5,8 +5,6 @@ export const ENDPOINTS = {
   // Auth
   AUTH_LOGIN:          '/auth/login',
   AUTH_REGISTER:       '/auth/register',
-  AUTH_FORGOT_PW:      '/auth/forgot-password',
-  AUTH_RESET_PW:       '/auth/reset-password',
   AUTH_ME:             '/auth/me',
 
   // Users (admin)
@@ -33,6 +31,7 @@ export const ENDPOINTS = {
   // Notifications
   NOTIFICATIONS:         '/notifications',
   NOTIFICATION_READ:     (id) => `/notifications/${id}/read`,
+  NOTIFICATIONS_READ_ALL: '/notifications/read-all',
   NOTIFICATION_PREFS:    '/notifications/preferences',
 
   // Analytics

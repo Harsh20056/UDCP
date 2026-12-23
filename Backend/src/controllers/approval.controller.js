@@ -5,7 +5,7 @@ async function list(req, res, next) {
   try {
     const { status } = req.query;
     const where = {};
-    if (status) where.status = status.toUpperCase();
+    if (status) where.status = status;
 
     const approvals = await Approval.findAll({
       where,

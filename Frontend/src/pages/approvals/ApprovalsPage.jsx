@@ -441,6 +441,7 @@ export default function ApprovalsPage() {
                       <textarea
                         id={`note-${approval.id}`}
                         value={noteValue}
+                        maxLength={1000}
                         onChange={(e) => {
                           setReviewerNotes(prev => ({ ...prev, [approval.id]: e.target.value }));
                           setNoteErrors(prev => ({ ...prev, [approval.id]: null }));

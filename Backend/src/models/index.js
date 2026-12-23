@@ -2,9 +2,11 @@
 
 const { Sequelize } = require('sequelize');
 const env = require('../config/env');
+const databaseSsl = require('../config/databaseSsl');
 
 const sequelize = new Sequelize(env.DATABASE_URL, {
   dialect: 'postgres',
+  dialectOptions: { ssl: databaseSsl(env.DATABASE_URL) },
   logging: false,
 });
 
@@ -17,6 +19,7 @@ db.Conflict = require('./conflict.model')(sequelize, Sequelize.DataTypes);
 db.ProjectTimeline = require('./projectTimeline.model')(sequelize, Sequelize.DataTypes);
 db.Approval = require('./approval.model')(sequelize, Sequelize.DataTypes);
 db.Notification = require('./notification.model')(sequelize, Sequelize.DataTypes);
+db.NotificationRead = require('./notificationRead.model')(sequelize, Sequelize.DataTypes);
 db.CommunicationLog = require('./communicationLog.model')(sequelize, Sequelize.DataTypes);
 db.AuditLog = require('./auditLog.model')(sequelize, Sequelize.DataTypes);
 
@@ -58,6 +61,9 @@ db.User.hasMany(db.Notification, { foreignKey: 'user_id', as: 'notifications' })
 db.Notification.belongsTo(db.User, { foreignKey: 'user_id' });
 db.Notification.belongsTo(db.Project, { foreignKey: 'related_project_id', as: 'project' });
 db.Notification.belongsTo(db.Conflict, { foreignKey: 'related_conflict_id', as: 'conflict' });
+
+// Notification -> who has read it
+db.Notification.hasMany(db.NotificationRead, { foreignKey: 'notification_id', as: 'reads' });
 
 // Notification -> CommunicationLog
 db.Notification.hasMany(db.CommunicationLog, { foreignKey: 'related_notification_id', as: 'communicationLogs' });

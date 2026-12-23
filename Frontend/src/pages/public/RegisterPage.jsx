@@ -227,6 +227,7 @@ export default function RegisterPage() {
                         type="text"
                         placeholder="John Doe"
                         value={name}
+                        maxLength={100}
                         onChange={e => setName(e.target.value)}
                         required
                         className="w-full pl-9 pr-4 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
@@ -246,6 +247,7 @@ export default function RegisterPage() {
                         type="email"
                         placeholder={tab === 'staff' ? 'you@city.gov' : 'you@example.com'}
                         value={email}
+                        maxLength={254}
                         onChange={e => setEmail(e.target.value)}
                         required
                         className="w-full pl-9 pr-4 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
@@ -312,6 +314,7 @@ export default function RegisterPage() {
                         type={showPw ? 'text' : 'password'}
                         placeholder="••••••••"
                         value={password}
+                        maxLength={72}
                         onChange={e => setPassword(e.target.value)}
                         required
                         className="w-full pl-9 pr-10 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
@@ -338,6 +341,7 @@ export default function RegisterPage() {
                         type={showConfirmPw ? 'text' : 'password'}
                         placeholder="••••••••"
                         value={confirmPw}
+                        maxLength={72}
                         onChange={e => setConfirmPw(e.target.value)}
                         required
                         className="w-full pl-9 pr-10 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"

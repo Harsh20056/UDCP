@@ -8,7 +8,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
  * Response shape matches frontend mock: { data, total, page, limit }.
  */
 async function listAuditLogs(query) {
-  const { user, action, targetId, dateFrom, dateTo, page = 1, limit = 25 } = query;
+  const { user, action, targetId, dateFrom, dateTo, page, limit } = query;
   const where = {};
 
   if (action) where.action = action;
@@ -31,12 +31,12 @@ async function listAuditLogs(query) {
     ];
   }
 
-  const offset = (Math.max(1, parseInt(page)) - 1) * parseInt(limit);
+  const offset = (page - 1) * limit;
   const { count, rows } = await AuditLog.findAndCountAll({
     where,
     include: [{ model: User, as: 'user', attributes: ['id', 'name'] }],
     order: [['created_at', 'DESC']],
-    limit: parseInt(limit),
+    limit,
     offset,
   });
 
@@ -54,7 +54,7 @@ async function listAuditLogs(query) {
     };
   });
 
-  return { data, total: count, page: parseInt(page), limit: parseInt(limit) };
+  return { data, total: count, page, limit };
 }
 
 module.exports = { listAuditLogs };

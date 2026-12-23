@@ -58,8 +58,13 @@ export function NotificationProvider({ children }) {
     }
   }, []);
 
-  const markAllAsRead = useCallback(() => {
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+  const markAllAsRead = useCallback(async () => {
+    try {
+      await axiosInstance.post(ENDPOINTS.NOTIFICATIONS_READ_ALL);
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    } catch {
+      // Leave them unread; the user can try again
+    }
   }, []);
 
   const unreadCount = useMemo(() => notifications.filter(n => !n.read).length, [notifications]);

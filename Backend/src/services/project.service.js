@@ -1,6 +1,5 @@
 const { Op, Sequelize } = require('sequelize');
 const { Project, Conflict, User, ProjectTimeline, sequelize } = require('../models');
-const { makePoint } = require('../utils/geo');
 const { departmentScope } = require('../utils/access');
 const conflictDetectionService = require('./conflictDetection.service');
 
@@ -93,7 +92,7 @@ async function isProjectVisible(id, user) {
  * List projects with filters, search, and pagination.
  */
 async function listProjects(query, currentUser) {
-  const { department, status, priority, search, page = 1, limit = 20 } = query;
+  const { department, status, priority, search, page, limit } = query;
   const conditions = [];
   const replacements = {};
 
@@ -119,7 +118,7 @@ async function listProjects(query, currentUser) {
   }
 
   const whereClause = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
-  const offset = (Math.max(1, parseInt(page)) - 1) * parseInt(limit);
+  const offset = (page - 1) * limit;
 
   const countResult = await sequelize.query(
     `SELECT COUNT(*) as total FROM projects p ${whereClause}`,
@@ -129,7 +128,7 @@ async function listProjects(query, currentUser) {
 
   const rows = await sequelize.query(
     `SELECT ${PROJECT_SELECT} FROM projects p ${whereClause} ORDER BY p.updated_at DESC LIMIT :limit OFFSET :offset`,
-    { replacements: { ...replacements, limit: parseInt(limit), offset }, type: Sequelize.QueryTypes.SELECT }
+    { replacements: { ...replacements, limit, offset }, type: Sequelize.QueryTypes.SELECT }
   );
 
   // Get conflict IDs for each project
@@ -151,7 +150,7 @@ async function listProjects(query, currentUser) {
     return formatProject(r);
   });
 
-  return { data, total, page: parseInt(page), limit: parseInt(limit) };
+  return { data, total, page, limit };
 }
 
 /**
@@ -272,6 +271,13 @@ async function createProject(data, userId) {
 async function updateProject(id, data) {
   // First check it exists
   const existing = await getProjectById(id);
+
+  // Only one of the dates may have been sent, so compare against the stored one
+  if ((data.endDate ?? existing.endDate) < (data.startDate ?? existing.startDate)) {
+    const err = new Error('The end date cannot be earlier than the start date.');
+    err.statusCode = 400;
+    throw err;
+  }
 
   const updates = [];
   const replacements = { id };
