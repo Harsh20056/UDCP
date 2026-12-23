@@ -6,7 +6,7 @@ async function login(req, res, next) {
     if (!email || !password) {
       return res.status(400).json({ success: false, error: { message: 'Email and password are required.' } });
     }
-    const result = await authService.login(email, password);
+    const result = await authService.login(email, password, req.ip);
     // Match mock: returns { token, user } directly (not wrapped in { success, data })
     return res.json(result);
   } catch (err) {

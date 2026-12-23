@@ -66,12 +66,11 @@ npm install
 ```bash
 cp .env.example .env
 ```
-Edit the `.env` file and set your `DATABASE_URL` with your actual Postgres credentials:
+Edit the `.env` file and set your `DATABASE_URL` with your actual Postgres credentials. Replace `JWT_SECRET` too, the server won't start with the example value. Generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`:
 ```env
 PORT=5000
 DATABASE_URL=postgresql://postgres:your_password@localhost:5432/udcp_db
 JWT_SECRET=your_jwt_secret_key
-JWT_EXPIRES_IN=7d
 CLIENT_URL=http://localhost:5173
 NODE_ENV=development
 ```

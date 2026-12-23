@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Mail, Lock, Eye, EyeOff, Building2, Shield,
@@ -33,6 +33,7 @@ export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -57,7 +58,7 @@ export default function LoginPage() {
         navigate(from, { replace: true });
       }
     } catch (err) {
-      setError(err?.response?.data?.message || 'Invalid email or password.');
+      setError(err?.response?.data?.message || 'Could not log in. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -135,6 +136,13 @@ export default function LoginPage() {
                 <div role="status" className="flex items-center gap-2 bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900/30 text-green-700 dark:text-green-400 rounded-lg px-3 py-2.5 mb-4 text-sm">
                   <CheckCircle className="w-4 h-4 flex-shrink-0" />
                   {location.state.message}
+                </div>
+              )}
+
+              {searchParams.get('expired') && !location.state?.message && !error && (
+                <div role="status" className="flex items-center gap-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/30 text-amber-800 dark:text-amber-400 rounded-lg px-3 py-2.5 mb-4 text-sm">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  Your session has ended. Please log in again.
                 </div>
               )}
 

@@ -4,7 +4,7 @@ import { ROUTES } from './routeConfig.js';
 import LoadingSpinner from '../components/common/LoadingSpinner.jsx';
 
 export default function ProtectedRoute({ children }) {
-  const { isAuthenticated, loading, user } = useAuth();
+  const { isAuthenticated, loading, sessionExpired, user } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -16,7 +16,7 @@ export default function ProtectedRoute({ children }) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to={ROUTES.LOGIN} state={{ from: location }} replace />;
+    return <Navigate to={sessionExpired ? `${ROUTES.LOGIN}?expired=1` : ROUTES.LOGIN} state={{ from: location }} replace />;
   }
 
   // Staff account that is PENDING_APPROVAL → redirect to holding page

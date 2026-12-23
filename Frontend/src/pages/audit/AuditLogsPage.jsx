@@ -12,6 +12,7 @@ import { timeAgo } from '../../utils/dateUtils.js';
 // Action icon mapping helper
 const ACTION_ICONS = {
   USER_LOGIN:       { icon: LogIn,        color: 'text-slate-500 bg-slate-50 dark:bg-slate-800' },
+  USER_LOGIN_FAILED: { icon: ShieldAlert,  color: 'text-red-600 bg-red-50 dark:bg-red-950/20' },
   PROJECT_APPROVED: { icon: CheckCircle2,  color: 'text-green-600 bg-green-50 dark:bg-green-950/20' },
   PROJECT_REJECTED: { icon: ShieldAlert,   color: 'text-red-600 bg-red-50 dark:bg-red-950/20' },
   PROJECT_CREATED:  { icon: PlusCircle,     color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/20' },
@@ -137,7 +138,7 @@ export default function AuditLogsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
-              placeholder="Search user or operator ID..."
+              placeholder="Search name, email or details..."
               value={searchUser}
               onChange={(e) => setSearchUser(e.target.value)}
               className="w-full pl-9 pr-4 py-1.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-lg text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
@@ -155,6 +156,7 @@ export default function AuditLogsPage() {
           >
             <option value="">All Action Types</option>
             <option value="USER_LOGIN">User Logins</option>
+            <option value="USER_LOGIN_FAILED">Failed Logins</option>
             <option value="PROJECT_CREATED">Project Creation</option>
             <option value="PROJECT_APPROVED">Project Approval</option>
             <option value="PROJECT_REJECTED">Project Rejection</option>
@@ -217,7 +219,7 @@ export default function AuditLogsPage() {
                   const isExpanded = expandedLogId === log.id;
                   const config = ACTION_ICONS[log.action] || { icon: Info, color: 'text-slate-500 bg-slate-100 dark:bg-slate-800' };
                   const Icon = config.icon;
-                  const meta = USER_METADATA[log.userId] || { role: 'System Operator', avatar: null };
+                  const meta = USER_METADATA[log.userId] || { role: log.userId ? 'System Operator' : 'No matching account', avatar: null };
 
                   return (
                     <>

@@ -36,7 +36,7 @@ axiosInstance.interceptors.response.use(
       // Clear session and redirect to login (only if not already on login page)
       localStorage.removeItem('udcp_session');
       if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
-        window.location.href = '/login';
+        window.location.href = '/login?expired=1';
       }
     }
     return Promise.reject(error);

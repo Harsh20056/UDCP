@@ -1,6 +1,8 @@
 const { AuditLog, User } = require('../models');
 const { Op } = require('sequelize');
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 /**
  * List audit logs with filtering.
  * Response shape matches frontend mock: { data, total, page, limit }.
@@ -17,25 +19,16 @@ async function listAuditLogs(query) {
     if (dateTo) where.created_at[Op.lte] = new Date(dateTo);
   }
 
-  // If user filter, we need to search by user_id or name
-  let userIds = null;
+  // Match the user's name or ID, or the details (where failed logins keep the email)
   if (user) {
     const users = await User.findAll({
-      where: {
-        [Op.or]: [
-          { id: user },
-          { name: { [Op.iLike]: `%${user}%` } },
-        ],
-      },
+      where: UUID.test(user) ? { id: user } : { name: { [Op.iLike]: `%${user}%` } },
       attributes: ['id'],
     });
-    userIds = users.map(u => u.id);
-    if (userIds.length > 0) {
-      where.user_id = { [Op.in]: userIds };
-    } else {
-      // No matching users, return empty
-      return { data: [], total: 0, page: parseInt(page), limit: parseInt(limit) };
-    }
+    where[Op.or] = [
+      { user_id: { [Op.in]: users.map(u => u.id) } },
+      { details: { [Op.iLike]: `%${user}%` } },
+    ];
   }
 
   const offset = (Math.max(1, parseInt(page)) - 1) * parseInt(limit);

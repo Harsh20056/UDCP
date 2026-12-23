@@ -10,6 +10,7 @@ const SESSION_KEY = 'udcp_session';
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true); // true while restoring session
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   // ─── Restore session on mount ───────────────────────────────────────────
   useEffect(() => {
@@ -20,6 +21,7 @@ export function AuthProvider({ children }) {
         if (session.exp && Date.now() < session.exp) {
           setUser(session.user);
         } else {
+          setSessionExpired(true);
           localStorage.removeItem(SESSION_KEY);
         }
       } catch {
@@ -40,6 +42,7 @@ export function AuthProvider({ children }) {
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     setUser(loggedInUser);
+    setSessionExpired(false);
     return loggedInUser;
   }, []);
 
@@ -72,11 +75,12 @@ export function AuthProvider({ children }) {
     user,
     loading,
     isAuthenticated: !!user,
+    sessionExpired,
     login,
     logout,
     hasPermission,
     updateUser,
-  }), [user, loading, login, logout, hasPermission, updateUser]);
+  }), [user, loading, sessionExpired, login, logout, hasPermission, updateUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

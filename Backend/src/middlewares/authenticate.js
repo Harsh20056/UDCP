@@ -5,15 +5,19 @@ const { User } = require('../models');
  * Verifies JWT from Authorization: Bearer header and attaches req.user.
  */
 async function authenticate(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ success: false, error: { message: 'Unauthorized', code: 'NO_TOKEN' } });
+  }
+
+  let decoded;
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ success: false, error: { message: 'Unauthorized', code: 'NO_TOKEN' } });
-    }
+    decoded = verifyToken(authHeader.split(' ')[1]);
+  } catch {
+    return res.status(401).json({ success: false, error: { message: 'Invalid or expired token', code: 'INVALID_TOKEN' } });
+  }
 
-    const token = authHeader.split(' ')[1];
-    const decoded = verifyToken(token);
-
+  try {
     const user = await User.findByPk(decoded.userId, {
       attributes: { exclude: ['password_hash'] },
     });
@@ -29,7 +33,9 @@ async function authenticate(req, res, next) {
     req.user = user.toJSON();
     next();
   } catch (err) {
-    return res.status(401).json({ success: false, error: { message: 'Invalid token', code: 'INVALID_TOKEN' } });
+    // The token is fine but the user could not be loaded. Not a 401: that would log people out.
+    console.error('Could not load the logged-in user:', err.message);
+    return res.status(503).json({ success: false, error: { message: 'The service is temporarily unavailable. Please try again.', code: 'UNAVAILABLE' } });
   }
 }
 
