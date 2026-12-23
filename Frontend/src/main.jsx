@@ -1,19 +1,22 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { config } from 'zod';
 import 'leaflet/dist/leaflet.css';
 import './index.css';
 import App from './App.jsx';
-import { setupMockAdapter } from './api/mock/mockAdapter.js';
+import { ENV } from './config/env.js';
 
-// The security policy (vercel.json) forbids generating code at runtime, which Zod does for speed
-config({ jitless: true });
-
-// Install mock adapter before anything renders
-setupMockAdapter();
-
-createRoot(document.getElementById('root')).render(
+const render = () => createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />
   </StrictMode>,
 );
+
+// The sample data is only downloaded when it is switched on, and must be ready before the first request
+if (ENV.USE_MOCK) {
+  import('./api/mock/mockAdapter.js').then(({ setupMockAdapter }) => {
+    setupMockAdapter();
+    render();
+  });
+} else {
+  render();
+}

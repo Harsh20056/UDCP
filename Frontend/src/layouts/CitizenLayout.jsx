@@ -1,5 +1,6 @@
 import { useContext } from 'react';
-import { Outlet, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import PageOutlet from './components/PageOutlet.jsx';
 import { Building2, Phone, Mail, Sun, Moon } from 'lucide-react';
 import { ROUTES } from '../routes/routeConfig.js';
 import { ThemeContext } from '../context/ThemeContext.jsx';
@@ -47,7 +48,7 @@ export default function CitizenLayout() {
 
       {/* Main */}
       <main className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 py-6">
-        <Outlet />
+        <PageOutlet />
       </main>
 
       {/* Footer */}

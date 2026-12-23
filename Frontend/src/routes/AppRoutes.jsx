@@ -1,4 +1,5 @@
-import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
+import { lazy } from 'react';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { ROUTES } from './routeConfig.js';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import RoleBasedRoute from './RoleBasedRoute.jsx';
@@ -8,37 +9,44 @@ import AuthLayout from '../layouts/AuthLayout.jsx';
 import DashboardLayout from '../layouts/DashboardLayout.jsx';
 import CitizenLayout from '../layouts/CitizenLayout.jsx';
 
-// Public pages
+// Part of the first download: the home page, and the small error pages that must work offline
 import LandingPage from '../pages/public/LandingPage.jsx';
-import LoginPage from '../pages/public/LoginPage.jsx';
-import RegisterPage from '../pages/public/RegisterPage.jsx';
-import ForgotPasswordPage from '../pages/public/ForgotPasswordPage.jsx';
-import PendingApprovalPage from '../pages/public/PendingApprovalPage.jsx';
-
-// Staff pages (lazy-ish — imported directly for now, can be lazy later)
-import DashboardPage from '../pages/dashboard/DashboardPage.jsx';
-import ProjectsListPage from '../pages/projects/ProjectsListPage.jsx';
-import ProjectDetailsPage from '../pages/projects/ProjectDetailsPage.jsx';
-import CreateProjectPage from '../pages/projects/CreateProjectPage.jsx';
-import EditProjectPage from '../pages/projects/EditProjectPage.jsx';
-import GISMapPage from '../pages/map/GISMapPage.jsx';
-import ConflictsListPage from '../pages/conflicts/ConflictsListPage.jsx';
-import ConflictDetailsPage from '../pages/conflicts/ConflictDetailsPage.jsx';
-import ApprovalsPage from '../pages/approvals/ApprovalsPage.jsx';
-import NotificationsPage from '../pages/notifications/NotificationsPage.jsx';
-import AnalyticsPage from '../pages/analytics/AnalyticsPage.jsx';
-import FeedbackListPage from '../pages/feedback/FeedbackListPage.jsx';
-import AuditLogsPage from '../pages/audit/AuditLogsPage.jsx';
-import SettingsPage from '../pages/settings/SettingsPage.jsx';
-
-// Citizen pages
-import CitizenPortalPage from '../pages/citizen/CitizenPortalPage.jsx';
-import CitizenProjectDetailsPage from '../pages/citizen/CitizenProjectDetailsPage.jsx';
-import FeedbackFormPage from '../pages/citizen/FeedbackFormPage.jsx';
-
-// Error pages
 import NotFoundPage from '../pages/error/NotFoundPage.jsx';
 import UnauthorizedPage from '../pages/error/UnauthorizedPage.jsx';
+import PageErrorPage from '../pages/error/PageErrorPage.jsx';
+
+// Every other page is its own file, downloaded the first time it is opened.
+// A normal import of one of these anywhere would put it back in the first download.
+
+// Public pages
+const LoginPage = lazy(() => import('../pages/public/LoginPage.jsx'));
+const RegisterPage = lazy(() => import('../pages/public/RegisterPage.jsx'));
+const ForgotPasswordPage = lazy(() => import('../pages/public/ForgotPasswordPage.jsx'));
+const PendingApprovalPage = lazy(() => import('../pages/public/PendingApprovalPage.jsx'));
+
+// Staff pages
+const DashboardPage = lazy(() => import('../pages/dashboard/DashboardPage.jsx'));
+const ProjectsListPage = lazy(() => import('../pages/projects/ProjectsListPage.jsx'));
+const ProjectDetailsPage = lazy(() => import('../pages/projects/ProjectDetailsPage.jsx'));
+const CreateProjectPage = lazy(() => import('../pages/projects/CreateProjectPage.jsx'));
+const EditProjectPage = lazy(() => import('../pages/projects/EditProjectPage.jsx'));
+const GISMapPage = lazy(() => import('../pages/map/GISMapPage.jsx'));
+const ConflictsListPage = lazy(() => import('../pages/conflicts/ConflictsListPage.jsx'));
+const ConflictDetailsPage = lazy(() => import('../pages/conflicts/ConflictDetailsPage.jsx'));
+const ApprovalsPage = lazy(() => import('../pages/approvals/ApprovalsPage.jsx'));
+const NotificationsPage = lazy(() => import('../pages/notifications/NotificationsPage.jsx'));
+const AnalyticsPage = lazy(() => import('../pages/analytics/AnalyticsPage.jsx'));
+const FeedbackListPage = lazy(() => import('../pages/feedback/FeedbackListPage.jsx'));
+const AuditLogsPage = lazy(() => import('../pages/audit/AuditLogsPage.jsx'));
+const SettingsPage = lazy(() => import('../pages/settings/SettingsPage.jsx'));
+
+// Citizen pages
+const CitizenPortalPage = lazy(() => import('../pages/citizen/CitizenPortalPage.jsx'));
+const CitizenProjectDetailsPage = lazy(() => import('../pages/citizen/CitizenProjectDetailsPage.jsx'));
+const FeedbackFormPage = lazy(() => import('../pages/citizen/FeedbackFormPage.jsx'));
+
+// Pages inside a layout: if one fails to open, the menu around it stays usable
+const pages = (children) => [{ errorElement: <PageErrorPage />, children }];
 
 const router = createBrowserRouter([
   // ── Root redirect ──────────────────────────────────────────────────────
@@ -50,12 +58,12 @@ const router = createBrowserRouter([
   // ── Auth pages ─────────────────────────────────────────────────────────
   {
     element: <AuthLayout />,
-    children: [
+    children: pages([
       { path: ROUTES.LOGIN,            element: <LoginPage /> },
       { path: ROUTES.REGISTER,         element: <RegisterPage /> },
       { path: ROUTES.FORGOT_PASSWORD,  element: <ForgotPasswordPage /> },
       { path: ROUTES.PENDING_APPROVAL, element: <PendingApprovalPage /> },
-    ],
+    ]),
   },
 
   // ── Staff dashboard (protected) ─────────────────────────────────────────
@@ -67,7 +75,7 @@ const router = createBrowserRouter([
         </RoleBasedRoute>
       </ProtectedRoute>
     ),
-    children: [
+    children: pages([
       { path: ROUTES.DASHBOARD,  element: <DashboardPage /> },
 
       // Projects
@@ -100,17 +108,17 @@ const router = createBrowserRouter([
 
       // Settings
       { path: ROUTES.SETTINGS,   element: <SettingsPage /> },
-    ],
+    ]),
   },
 
   // ── Citizen portal (public) ─────────────────────────────────────────────
   {
     element: <CitizenLayout />,
-    children: [
+    children: pages([
       { path: ROUTES.CITIZEN,          element: <CitizenPortalPage /> },
       { path: '/citizen/projects/:id', element: <CitizenProjectDetailsPage /> },
       { path: ROUTES.CITIZEN_FEEDBACK, element: <FeedbackFormPage /> },
-    ],
+    ]),
   },
 
   // ── Error pages ────────────────────────────────────────────────────────

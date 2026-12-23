@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import PageOutlet from './components/PageOutlet.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import Topbar from './components/Topbar.jsx';
 import { WorkCountsProvider } from '../context/WorkCountsContext.jsx';
@@ -58,7 +59,7 @@ export default function DashboardLayout() {
         <Topbar title={title} onMenuClick={() => setMenuOpen(true)} />
         <main className="flex-1 pt-16 overflow-auto isolate">
           <div className="p-4 sm:p-6 max-w-screen-2xl">
-            <Outlet />
+            <PageOutlet />
           </div>
         </main>
       </div>

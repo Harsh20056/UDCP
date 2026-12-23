@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { io } from 'socket.io-client';
 import axiosInstance from '../api/axiosInstance.js';
 import { ENDPOINTS } from '../api/endpoints.js';
 import { ENV } from '../config/env.js';
@@ -10,8 +9,13 @@ export const NotificationContext = createContext(null);
 
 const CHECK_EVERY = 20000;
 
-/** Connects to the server's live notices. The login cookie says who is listening. */
-function connectLive(onNotice) {
+/**
+ * Connects to the server's live notices. The login cookie says who is listening.
+ * The library is downloaded here because only people with notifications need it.
+ */
+async function connectLive(onNotice, isCancelled) {
+  const { io } = await import('socket.io-client');
+  if (isCancelled()) return null;
   const api = new URL(ENV.API_BASE_URL, window.location.origin);
   const socket = io(api.origin, {
     path: `${api.pathname}/socket.io`,
@@ -52,11 +56,17 @@ export function NotificationProvider({ children }) {
     fetchNotifications();
 
     let waiting;
-    const socket = ENV.USE_MOCK ? null : connectLive(() => {
-      // Several often arrive together: load the list once
-      clearTimeout(waiting);
-      waiting = setTimeout(fetchNotifications, 300);
-    });
+    let socket = null;
+    let cancelled = false;
+    if (!ENV.USE_MOCK) {
+      connectLive(() => {
+        // Several often arrive together: load the list once
+        clearTimeout(waiting);
+        waiting = setTimeout(fetchNotifications, 300);
+      }, () => cancelled)
+        .then((connected) => { socket = connected; })
+        .catch(() => {}); // not downloaded: the regular check below still works
+    }
     const interval = setInterval(() => {
       if (socket?.connected) return;
       fetchNotifications();
@@ -64,6 +74,7 @@ export function NotificationProvider({ children }) {
     }, CHECK_EVERY);
 
     return () => {
+      cancelled = true;
       clearInterval(interval);
       clearTimeout(waiting);
       socket?.disconnect();
