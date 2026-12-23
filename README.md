@@ -8,6 +8,11 @@
 
 A full-stack web app that warns city departments *before* they dig up the same road twice.
 
+### [🚀 Try the live demo](https://udcp-bhopal.vercel.app)
+
+Click any demo account on the [login page](https://udcp-bhopal.vercel.app/login) to look around. No sign-up needed.<br>
+<sub>It runs on free hosting, so the first visit after a quiet period can take up to a minute.</sub>
+
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
 ![Vite](https://img.shields.io/badge/Vite_8-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-0F172A?logo=tailwindcss&logoColor=38BDF8)
@@ -149,7 +154,7 @@ The tests start the real server on a temporary database. They cover the project 
 | **Frontend** | React 19, Vite 8, Tailwind CSS, React Router, React Hook Form, Leaflet, Recharts, Framer Motion |
 | **Backend** | Node.js, Express 5, Sequelize, Socket.IO, Zod, JSON Web Tokens |
 | **Database** | PostgreSQL with PostGIS |
-| **Ready to deploy on** | Vercel (website), Render (server), Neon (database) |
+| **Hosting** | Vercel (website), Render (server), Neon (database) |
 
 ---
 
@@ -235,7 +240,7 @@ Run these in `Backend`:
 
 1. **Neon:** create a database in **Singapore** (the region `render.yaml` uses) and copy its **direct** connection string (turn connection pooling off, so the host has no `-pooler`). End it with `?sslmode=verify-full`.
 2. **Render:** create the server from `render.yaml` (New > Blueprint). Set `DATABASE_URL` to the Neon string and `CLIENT_URL` to the website's address. The tables are created during the build.
-3. **Vercel:** in `Frontend/vercel.json`, replace `YOUR-BACKEND.onrender.com` with the server's address, then deploy the `Frontend` folder. Vercel forwards `/api` to the server, which the login cookie needs.
+3. **Vercel:** in `Frontend/vercel.json`, replace `udcp-backend-h0k8.onrender.com` with your server's address, then deploy the `Frontend` folder. Vercel forwards `/api` to the server, which the login cookie needs.
 4. **Demo data (optional):** run `npm run seed` in `Backend` with `DATABASE_URL` set to the Neon string.
 5. **Check visitor addresses:** enter a wrong password on the live site, then open the activity log as admin. It must show your own address. If not, change `TRUST_PROXY` on Render, otherwise visitors share login limits.
 

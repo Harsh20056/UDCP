@@ -15,10 +15,10 @@ services:
         value: production
       - key: NODE_VERSION # the version it was tested with
         value: 24.12.0
-      # Vercel and Render both sit in front of the app. To check it, enter a wrong password on
-      # the live site: the activity log must show your own address, not one of theirs.
+      # Requests pass Vercel, Cloudflare and Render's own proxies on the way here. To check it, enter
+      # a wrong password on the live site: the activity log must show your own address, not theirs.
       - key: TRUST_PROXY
-        value: 2
+        value: 4
       - key: JWT_SECRET
         generateValue: true
       # Render asks for these two when you set it up

@@ -1,4 +1,5 @@
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const { isDemoAccount } = require('../config/demoAccounts');
 
 const MINUTE = 60 * 1000;
 
@@ -34,6 +35,15 @@ const loginAccountLimiter = limiter(10, 15 * MINUTE, {
   keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${req.body.email.toLowerCase()}`,
 });
 
+// Someone calling the server directly can fake their address and so avoid the two limits above.
+// This one counts all wrong passwords for an account. The demo accounts are left out: their
+// passwords are public, and nobody should be able to lock them for the other visitors.
+const loginTotalLimiter = limiter(100, 15 * MINUTE, {
+  ...failedLoginsOnly,
+  keyGenerator: (req) => req.body.email.toLowerCase(),
+  skip: (req) => isDemoAccount({ email: req.body.email.toLowerCase() }),
+});
+
 const registerLimiter = limiter(10, 60 * MINUTE);
 const feedbackLimiter = limiter(10, 60 * MINUTE);
 // Reading the public pages: far above normal use, only there to stop floods
@@ -51,6 +61,7 @@ module.exports = {
   passwordChangeLimiter,
   loginIpLimiter,
   loginAccountLimiter,
+  loginTotalLimiter,
   registerLimiter,
   feedbackLimiter,
   publicReadLimiter,
