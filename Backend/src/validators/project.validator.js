@@ -1,5 +1,5 @@
 const { z } = require('zod');
-const { DEPARTMENT_VALUES, PRIORITY_VALUES } = require('../config/constants');
+const { DEPARTMENT_VALUES, PRIORITY_VALUES, PROJECT_STATUS } = require('../config/constants');
 
 const createProjectSchema = z.object({
   name: z.string().min(3).max(200),
@@ -20,15 +20,16 @@ const createProjectSchema = z.object({
     roadName: z.string().optional(),
   }),
   assignedOfficer: z.string().optional(),
-  status: z.string().optional(),
+  // Later stages are only reached through the approval workflow
+  status: z.enum([PROJECT_STATUS.DRAFT, PROJECT_STATUS.SUBMITTED]).optional(),
 });
 
+// Strict, so trying to set the stage, spending or progress here is refused
 const updateProjectSchema = z.object({
   name: z.string().min(3).max(200).optional(),
   department: z.enum(DEPARTMENT_VALUES).optional(),
   description: z.string().min(10).optional(),
   budget: z.number().positive().optional(),
-  budgetUtilized: z.number().nonnegative().optional(),
   startDate: z.string().refine((date) => !isNaN(Date.parse(date)), {
     message: 'Invalid date format',
   }).optional(),
@@ -43,8 +44,6 @@ const updateProjectSchema = z.object({
     roadName: z.string().optional(),
   }).optional(),
   assignedOfficer: z.string().optional(),
-  progressPercent: z.number().min(0).max(100).optional(),
-  status: z.string().optional(),
-});
+}).strict();
 
 module.exports = { createProjectSchema, updateProjectSchema };

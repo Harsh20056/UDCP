@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const citizenController = require('../controllers/citizen.controller');
 const authenticate = require('../middlewares/authenticate');
+const authorize = require('../middlewares/authorize');
 
 // Mount all sub-routers under /api
 router.use('/auth', require('./auth.routes'));
@@ -14,6 +15,6 @@ router.use('/audit-logs', require('./audit.routes'));
 router.use('/citizen', require('./citizen.routes'));
 
 // Email/SMS log endpoint (mounted directly, accessed from notifications page)
-router.get('/notifications/email-sms-log', authenticate, citizenController.getEmailSmsLog);
+router.get('/notifications/email-sms-log', authenticate, authorize('commslog:view'), citizenController.getEmailSmsLog);
 
 module.exports = router;

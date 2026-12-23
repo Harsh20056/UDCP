@@ -1,27 +1,13 @@
 const { Notification } = require('../models');
-const { Op } = require('sequelize');
+const { canSeeNotification } = require('../utils/access');
 
 async function list(req, res, next) {
   try {
-    // Get notifications relevant to the user's role
-    const userRole = req.user.role;
-
     const notifications = await Notification.findAll({
       order: [['created_at', 'DESC']],
     });
 
-    // Filter by recipient_roles and recipient_departments (user scoped department checks)
-    const filtered = notifications.filter(n => {
-      const roles = n.recipient_roles || [];
-      const depts = n.recipient_departments || [];
-      
-      const roleMatch = roles.length === 0 || roles.includes(req.user.role);
-      
-      const userDept = req.user && req.user.department && req.user.role !== 'admin' && req.user.role !== 'approver' ? req.user.department : null;
-      const deptMatch = !userDept || depts.length === 0 || depts.includes(userDept);
-      
-      return roleMatch && deptMatch;
-    });
+    const filtered = notifications.filter(n => canSeeNotification(req.user, n));
 
     const data = filtered.map(n => {
       const nj = n.toJSON();
@@ -50,10 +36,11 @@ async function list(req, res, next) {
 async function markRead(req, res, next) {
   try {
     const notif = await Notification.findByPk(req.params.id);
-    if (notif) {
-      notif.is_read = true;
-      await notif.save();
+    if (!notif || !canSeeNotification(req.user, notif)) {
+      return res.status(404).json({ message: 'Notification not found' });
     }
+    notif.is_read = true;
+    await notif.save();
     return res.json({ message: 'Marked as read.' });
   } catch (err) {
     next(err);

@@ -4,6 +4,7 @@ import {
   Bell, Mail, MessageSquare, AlertTriangle, CheckCircle, Clock, Info, CheckCheck 
 } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications.js';
+import { can } from '../../utils/permissions.js';
 import axiosInstance from '../../api/axiosInstance.js';
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx';
 import { timeAgo } from '../../utils/dateUtils.js';
@@ -39,7 +40,9 @@ export default function NotificationsPage() {
   const [activeTab, setActiveTab] = useState('ALL');
 
   // Fetch email/SMS simulated log
+  const canViewComms = can(user, 'commslog:view');
   useEffect(() => {
+    if (!canViewComms) return;
     const fetchCommsLog = async () => {
       try {
         setCommsLoading(true);
@@ -52,7 +55,7 @@ export default function NotificationsPage() {
       }
     };
     fetchCommsLog();
-  }, []);
+  }, [canViewComms]);
 
   // Calculate from user scoped notifications dynamically
   const scopedNotifications = user && user.department && user.role !== 'admin' && user.role !== 'approver'
@@ -79,25 +82,6 @@ export default function NotificationsPage() {
       : true;
 
     return matchTab && matchSearch;
-  });
-
-  const filteredCommsLog = commsLog.filter(log => {
-    if (user && user.department && user.role !== 'admin' && user.role !== 'approver') {
-      const deptKeywords = [
-        'water', 'pwd', 'electricity', 'telecom', 'traffic', 'municipal', 'gas',
-        user.department.toLowerCase(),
-      ];
-      const toLower = log.to.toLowerCase();
-      const subjectLower = log.subject.toLowerCase();
-      const previewLower = log.preview.toLowerCase();
-      
-      return deptKeywords.some(kw => 
-        toLower.includes(kw) || 
-        subjectLower.includes(kw) || 
-        previewLower.includes(kw)
-      );
-    }
-    return true;
   });
 
   // Handle clicking a notification item
@@ -186,7 +170,7 @@ export default function NotificationsPage() {
       {/* Two Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Notification list */}
-        <div className="lg:col-span-8 space-y-3">
+        <div className={`${canViewComms ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-3`}>
           {ctxLoading && notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-12 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
               <LoadingSpinner />
@@ -244,7 +228,7 @@ export default function NotificationsPage() {
         </div>
 
         {/* Right Column: Simulated Comms dispatch history log */}
-        <div className="lg:col-span-4 space-y-4">
+        {canViewComms && <div className="lg:col-span-4 space-y-4">
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-card">
             <div className="p-4 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/60">
               <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">Simulated Communications Log</h3>
@@ -252,14 +236,14 @@ export default function NotificationsPage() {
             </div>
             
             <div className="p-2 space-y-2">
-              {commsLoading && filteredCommsLog.length === 0 ? (
+              {commsLoading && commsLog.length === 0 ? (
                 <div className="py-8 flex justify-center">
                   <LoadingSpinner size="sm" />
                 </div>
-              ) : filteredCommsLog.length === 0 ? (
+              ) : commsLog.length === 0 ? (
                 <p className="text-xs text-slate-400 p-4 text-center">No communications logs found.</p>
               ) : (
-                filteredCommsLog.map((log) => (
+                commsLog.map((log) => (
                   <div 
                     key={log.id} 
                     className="p-3 rounded-lg bg-slate-50/50 dark:bg-slate-800/20 border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-850/40 transition-colors"
@@ -291,7 +275,7 @@ export default function NotificationsPage() {
               )}
             </div>
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );

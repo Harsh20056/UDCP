@@ -61,7 +61,9 @@ const router = createBrowserRouter([
   {
     element: (
       <ProtectedRoute>
-        <DashboardLayout />
+        <RoleBasedRoute requiredAction="dashboard:view">
+          <DashboardLayout />
+        </RoleBasedRoute>
       </ProtectedRoute>
     ),
     children: [
@@ -87,7 +89,7 @@ const router = createBrowserRouter([
       { path: ROUTES.NOTIFICATIONS, element: <NotificationsPage /> },
 
       // Analytics
-      { path: ROUTES.ANALYTICS,  element: <AnalyticsPage /> },
+      { path: ROUTES.ANALYTICS,  element: <RoleBasedRoute requiredAction={['analytics:view:full', 'analytics:view:dept']}><AnalyticsPage /></RoleBasedRoute> },
 
       // Audit
       { path: ROUTES.AUDIT_LOGS, element: <RoleBasedRoute requiredAction="audit:view"><AuditLogsPage /></RoleBasedRoute> },

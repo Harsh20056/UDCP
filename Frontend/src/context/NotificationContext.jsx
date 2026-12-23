@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import axiosInstance from '../api/axiosInstance.js';
 import { ENDPOINTS } from '../api/endpoints.js';
+import { can } from '../utils/permissions.js';
 import { AuthContext } from './AuthContext.jsx';
 
 export const NotificationContext = createContext(null);
@@ -9,7 +10,8 @@ export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const intervalRef = useRef(null);
-  const { isAuthenticated } = useContext(AuthContext);
+  const { user } = useContext(AuthContext);
+  const canView = can(user, 'notification:view');
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -23,21 +25,19 @@ export function NotificationProvider({ children }) {
     }
   }, []);
 
-  // Initial fetch + simulated push every 20s (only when authenticated)
+  // Initial fetch + simulated push every 20s (only for users who have notifications)
   useEffect(() => {
-    // Only poll when user is authenticated
-    if (!isAuthenticated) {
+    if (!canView) {
       // Clear any existing interval
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
       }
-      // Clear notifications when logged out
+      // Clear notifications left over from the previous user
       setNotifications([]);
       return;
     }
 
-    // User is authenticated, start polling
     fetchNotifications();
     intervalRef.current = setInterval(fetchNotifications, 20000);
     
@@ -47,7 +47,7 @@ export function NotificationProvider({ children }) {
         intervalRef.current = null;
       }
     };
-  }, [isAuthenticated, fetchNotifications]);
+  }, [canView, fetchNotifications]);
 
   const markAsRead = useCallback(async (id) => {
     try {

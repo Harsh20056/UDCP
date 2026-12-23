@@ -130,6 +130,14 @@ export default function LoginPage() {
                 <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Sign in to your department account</p>
               </div>
 
+              {/* Message from the previous page, e.g. after signing up */}
+              {location.state?.message && !error && (
+                <div role="status" className="flex items-center gap-2 bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900/30 text-green-700 dark:text-green-400 rounded-lg px-3 py-2.5 mb-4 text-sm">
+                  <CheckCircle className="w-4 h-4 flex-shrink-0" />
+                  {location.state.message}
+                </div>
+              )}
+
               {/* Error */}
               {error && (
                 <motion.div

@@ -1,6 +1,8 @@
 const { Op, Sequelize } = require('sequelize');
 const { Project, Conflict, User, ProjectTimeline, sequelize } = require('../models');
 const { makePoint } = require('../utils/geo');
+const { departmentScope } = require('../utils/access');
+const conflictDetectionService = require('./conflictDetection.service');
 
 /**
  * Format a project row for API response — matches the frontend mock shape exactly.
@@ -59,6 +61,35 @@ const PROJECT_SELECT = `
 `;
 
 /**
+ * SQL condition limiting projects to a department: its own, plus any that share
+ * an open conflict with it. Needs the replacements from visibilityParams().
+ */
+const VISIBLE_TO_DEPARTMENT = `(
+  p.department = :userDepartment
+  OR p.id IN (
+    SELECT pc.project_id
+    FROM project_conflicts pc
+    JOIN conflicts c ON c.id = pc.conflict_id
+    WHERE c.status != 'RESOLVED'
+      AND c.departments_involved @> :userDeptJson::jsonb
+  )
+)`;
+
+function visibilityParams(department) {
+  return { userDepartment: department, userDeptJson: JSON.stringify([department]) };
+}
+
+async function isProjectVisible(id, user) {
+  const scope = departmentScope(user);
+  if (scope === null) return true;
+  const rows = await sequelize.query(
+    `SELECT 1 FROM projects p WHERE p.id = :id AND ${VISIBLE_TO_DEPARTMENT}`,
+    { replacements: { id, ...visibilityParams(scope) }, type: Sequelize.QueryTypes.SELECT }
+  );
+  return rows.length > 0;
+}
+
+/**
  * List projects with filters, search, and pagination.
  */
 async function listProjects(query, currentUser) {
@@ -66,19 +97,10 @@ async function listProjects(query, currentUser) {
   const conditions = [];
   const replacements = {};
 
-  if (currentUser && currentUser.department && currentUser.role !== 'admin' && currentUser.role !== 'approver') {
-    conditions.push(`(
-      p.department = :userDepartment 
-      OR p.id IN (
-        SELECT pc.project_id 
-        FROM project_conflicts pc 
-        JOIN conflicts c ON c.id = pc.conflict_id 
-        WHERE c.status != 'RESOLVED' 
-          AND c.departments_involved @> :userDeptJson::jsonb
-      )
-    )`);
-    replacements.userDepartment = currentUser.department;
-    replacements.userDeptJson = JSON.stringify([currentUser.department]);
+  const scope = departmentScope(currentUser);
+  if (scope !== null) {
+    conditions.push(VISIBLE_TO_DEPARTMENT);
+    Object.assign(replacements, visibilityParams(scope));
   } else if (department) {
     conditions.push('p.department = :department');
     replacements.department = department;
@@ -135,10 +157,10 @@ async function listProjects(query, currentUser) {
 /**
  * Get a single project by ID.
  */
-async function getProjectById(id) {
+async function getProjectById(id, transaction = null) {
   const rows = await sequelize.query(
     `SELECT ${PROJECT_SELECT} FROM projects p WHERE p.id = :id`,
-    { replacements: { id }, type: Sequelize.QueryTypes.SELECT }
+    { replacements: { id }, type: Sequelize.QueryTypes.SELECT, transaction }
   );
 
   if (!rows.length) {
@@ -150,7 +172,7 @@ async function getProjectById(id) {
   // Get conflict IDs
   const conflictRows = await sequelize.query(
     `SELECT c.id as conflict_id FROM project_conflicts pc JOIN conflicts c ON c.id = pc.conflict_id WHERE pc.project_id = :id`,
-    { replacements: { id }, type: Sequelize.QueryTypes.SELECT }
+    { replacements: { id }, type: Sequelize.QueryTypes.SELECT, transaction }
   );
   rows[0].conflictIds = conflictRows.map(cr => cr.conflict_id);
 
@@ -195,8 +217,6 @@ async function createProject(data, userId) {
 
     // Import necessary models and services
     const { ProjectTimeline, Approval, Notification } = require('../models');
-    const notificationService = require('./notification.service');
-    const conflictDetectionService = require('./conflictDetection.service');
 
     // Get user info for timeline
     const User = require('../models').User;
@@ -213,19 +233,18 @@ async function createProject(data, userId) {
       changed_by_id: userId,
     }, { transaction });
 
-    // 2. If status is SUBMITTED or beyond, create approval record
-    const submittableStatuses = ['SUBMITTED', 'CONFLICT_ANALYSIS', 'DEPT_NOTIFIED', 'UNDER_REVIEW', 'APPROVED', 'REJECTED'];
-    if (submittableStatuses.includes(status)) {
+    // 2. If submitted for review, create approval record
+    if (status === 'SUBMITTED') {
       await Approval.create({
         project_id: newId,
-        status: status === 'APPROVED' ? 'APPROVED' : (status === 'REJECTED' ? 'REJECTED' : 'PENDING'),
+        status: 'PENDING',
         submitted_by: userId,
         submitted_at: new Date(),
       }, { transaction });
     }
 
     // 3. Create notification for project submission
-    if (status === 'SUBMITTED' || submittableStatuses.includes(status)) {
+    if (status === 'SUBMITTED') {
       await Notification.create({
         type: 'PROJECT_SUBMITTED',
         title: `New Project Registered: ${data.name}`,
@@ -236,31 +255,8 @@ async function createProject(data, userId) {
       }, { transaction });
     }
 
-    // 4. Run conflict detection if project has location coordinates
-    if (lat && lng) {
-      try {
-        const conflicts = await conflictDetectionService.detectConflicts(newId);
-        if (conflicts.length > 0) {
-          await conflictDetectionService.saveConflicts(conflicts, transaction);
-          
-          // Create conflict notification
-          for (const conflict of conflicts) {
-            await Notification.create({
-              type: 'CONFLICT_DETECTED',
-              title: `Conflict Detected: ${data.name}`,
-              message: `Project "${data.name}" has a ${conflict.riskLevel} risk conflict. Conflict score: ${conflict.conflictScore}/100.`,
-              related_project_id: newId,
-              related_conflict_id: conflict.id,
-              recipient_roles: ['admin', 'approver', 'department_planner'],
-              recipient_departments: conflict.departmentsInvolved || [],
-              is_read: false,
-            }, { transaction });
-          }
-        }
-      } catch (err) {
-        console.error('Conflict detection error (non-fatal):', err.message);
-      }
-    }
+    // 4. Look for conflicts with other departments' projects
+    await conflictDetectionService.checkForConflicts({ id: newId, name: data.name }, transaction);
 
     // Transaction will commit here, then we can read the project
     return newId;
@@ -284,13 +280,10 @@ async function updateProject(id, data) {
   if (data.department !== undefined) { updates.push('department = :department'); replacements.department = data.department; }
   if (data.description !== undefined) { updates.push('description = :description'); replacements.description = data.description; }
   if (data.budget !== undefined) { updates.push('budget = :budget'); replacements.budget = data.budget; }
-  if (data.budgetUtilized !== undefined) { updates.push('budget_utilized = :budgetUtilized'); replacements.budgetUtilized = data.budgetUtilized; }
   if (data.startDate !== undefined) { updates.push('start_date = :startDate'); replacements.startDate = data.startDate; }
   if (data.endDate !== undefined) { updates.push('end_date = :endDate'); replacements.endDate = data.endDate; }
-  if (data.status !== undefined) { updates.push('status = :status'); replacements.status = data.status; }
   if (data.priority !== undefined) { updates.push('priority = :priority'); replacements.priority = data.priority; }
   if (data.assignedOfficer !== undefined) { updates.push('assigned_officer = :assignedOfficer'); replacements.assignedOfficer = data.assignedOfficer; }
-  if (data.progressPercent !== undefined) { updates.push('progress_percent = :progressPercent'); replacements.progressPercent = data.progressPercent; }
 
   if (data.location) {
     const { lat, lng, address, roadName } = data.location;
@@ -306,10 +299,19 @@ async function updateProject(id, data) {
   updates.push('updated_at = NOW()');
 
   if (updates.length > 1) {
-    await sequelize.query(
-      `UPDATE projects SET ${updates.join(', ')} WHERE id = :id`,
-      { replacements }
-    );
+    await sequelize.transaction(async (transaction) => {
+      await sequelize.query(
+        `UPDATE projects SET ${updates.join(', ')} WHERE id = :id`,
+        { replacements, transaction }
+      );
+
+      const updated = await getProjectById(id, transaction);
+      const whereAndWhen = ({ department, startDate, endDate, location: { lat, lng, roadName } }) =>
+        JSON.stringify([department, startDate, endDate, lat, lng, roadName]);
+      if (whereAndWhen(updated) !== whereAndWhen(existing)) {
+        await conflictDetectionService.checkForConflicts(updated, transaction);
+      }
+    });
   }
 
   return getProjectById(id);
@@ -367,4 +369,4 @@ async function getProjectTimeline(projectId) {
   }));
 }
 
-module.exports = { listProjects, getProjectById, createProject, updateProject, deleteProject, getProjectTimeline, formatProject, PROJECT_SELECT };
+module.exports = { listProjects, isProjectVisible, getProjectById, createProject, updateProject, deleteProject, getProjectTimeline, formatProject, PROJECT_SELECT };

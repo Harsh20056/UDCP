@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Link } from 'react-router-dom';
 import { Save, X } from 'lucide-react';
-import { DEPARTMENT_LIST, PRIORITY_CONFIG } from '../../config/constants.js';
+import { DEPARTMENT_LIST, PRIORITY_CONFIG, ROLES } from '../../config/constants.js';
+import { useAuth } from '../../hooks/useAuth.js';
+import LocationPicker from './LocationPicker.jsx';
 
 const projectSchema = z.object({
   name: z.string().min(3, 'Name must be at least 3 characters'),
@@ -15,27 +16,29 @@ const projectSchema = z.object({
   startDate: z.string().min(1, 'Start date is required'),
   endDate: z.string().min(1, 'End date is required'),
   locationName: z.string().min(1, 'Location name is required'),
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
+  lat: z.number('Click the map or enter a latitude').min(-90, 'Must be between -90 and 90').max(90, 'Must be between -90 and 90'),
+  lng: z.number('Click the map or enter a longitude').min(-180, 'Must be between -180 and 180').max(180, 'Must be between -180 and 180'),
 }).refine(data => new Date(data.startDate) <= new Date(data.endDate), {
   message: "End date cannot be earlier than start date",
   path: ['endDate'],
 });
 
 export default function ProjectForm({ defaultValues, onSubmit, isSubmitting, onCancel }) {
-  const { register, handleSubmit, formState: { errors }, reset } = useForm({
+  const { user } = useAuth();
+  const departmentFixed = user?.role === ROLES.DEPARTMENT_PLANNER; // the server refuses other departments
+
+  const { register, handleSubmit, formState: { errors }, watch, setValue } = useForm({
     resolver: zodResolver(projectSchema),
     defaultValues: defaultValues || {
       name: '', description: '', department: '', budget: 0, priority: 'MEDIUM',
-      startDate: '', endDate: '', locationName: '', lat: 23.2599, lng: 77.4126
+      startDate: '', endDate: '', locationName: '', lat: '', lng: ''
     }
   });
 
-  useEffect(() => {
-    if (defaultValues) {
-      reset(defaultValues);
-    }
-  }, [defaultValues, reset]);
+  const pickLocation = (lat, lng) => {
+    setValue('lat', lat, { shouldDirty: true, shouldValidate: true });
+    setValue('lng', lng, { shouldDirty: true, shouldValidate: true });
+  };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
@@ -67,13 +70,22 @@ export default function ProjectForm({ defaultValues, onSubmit, isSubmitting, onC
         {/* Department */}
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Department</label>
-          <select 
-            {...register('department')}
-            className={`w-full px-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 ${errors.department ? 'border-red-300 bg-red-50' : 'border-slate-200 dark:border-slate-700'}`}
-          >
-            <option value="">Select Department</option>
-            {DEPARTMENT_LIST.map(d => <option key={d} value={d}>{d}</option>)}
-          </select>
+          {departmentFixed ? (
+            <input
+              {...register('department')}
+              readOnly
+              title="You can only submit projects for your own department"
+              className="w-full px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-500 dark:text-slate-300 cursor-not-allowed focus:outline-none"
+            />
+          ) : (
+            <select 
+              {...register('department')}
+              className={`w-full px-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 ${errors.department ? 'border-red-300 bg-red-50' : 'border-slate-200 dark:border-slate-700'}`}
+            >
+              <option value="">Select Department</option>
+              {DEPARTMENT_LIST.map(d => <option key={d} value={d}>{d}</option>)}
+            </select>
+          )}
           {errors.department && <p className="mt-1 text-xs text-red-500">{errors.department.message}</p>}
         </div>
 
@@ -132,6 +144,11 @@ export default function ProjectForm({ defaultValues, onSubmit, isSubmitting, onC
         </div>
 
         {/* Coordinates */}
+        <div className="md:col-span-2">
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Location on Map</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">Click where the work will take place. Its position is used to find conflicts with nearby projects.</p>
+          <LocationPicker lat={watch('lat')} lng={watch('lng')} onPick={pickLocation} />
+        </div>
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Latitude</label>
           <input 

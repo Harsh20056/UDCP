@@ -1,5 +1,6 @@
 const { Conflict, Project, AuditLog, sequelize } = require('../models');
 const { Sequelize } = require('sequelize');
+const { departmentScope, canSeeConflict } = require('../utils/access');
 
 async function list(req, res, next) {
   try {
@@ -20,10 +21,9 @@ async function list(req, res, next) {
     });
 
     // Filter by department (user scoped department takes precedence for security)
-    const userDept = req.user && req.user.department && req.user.role !== 'admin' && req.user.role !== 'approver' ? req.user.department : null;
-    const filterDept = userDept || department;
+    const filterDept = departmentScope(req.user) ?? (department || undefined);
 
-    if (filterDept) {
+    if (filterDept !== undefined) {
       conflicts = conflicts.filter(c => {
         const depts = c.departments_involved || [];
         return depts.includes(filterDept);
@@ -64,7 +64,9 @@ async function getById(req, res, next) {
       }],
     });
 
-    if (!conflict) return res.status(404).json({ message: 'Conflict not found' });
+    if (!conflict || !canSeeConflict(req.user, conflict)) {
+      return res.status(404).json({ message: 'Conflict not found' });
+    }
 
     const cj = conflict.toJSON();
 

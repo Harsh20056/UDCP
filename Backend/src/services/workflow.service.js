@@ -1,6 +1,6 @@
-const { Project, ProjectTimeline, AuditLog, sequelize } = require('../models');
+const { Approval, Project, ProjectTimeline, AuditLog, sequelize } = require('../models');
 const { STATUS_TRANSITIONS } = require('../config/constants');
-const { detectConflicts, saveConflicts } = require('./conflictDetection.service');
+const { checkForConflicts } = require('./conflictDetection.service');
 const notificationService = require('./notification.service');
 
 /**
@@ -11,10 +11,11 @@ const notificationService = require('./notification.service');
  * @param {string} newStatus
  * @param {object} user - The user performing the transition
  * @param {string} [comment]
+ * @param {object} [outerTransaction] - Join this transaction instead of starting one
  * @returns {object} Updated project
  */
-async function transitionStatus(projectId, newStatus, user, comment = null) {
-  return sequelize.transaction(async (transaction) => {
+async function transitionStatus(projectId, newStatus, user, comment = null, outerTransaction = null) {
+  const run = async (transaction) => {
     const project = await Project.findByPk(projectId, { transaction });
     if (!project) {
       const err = new Error('Project not found');
@@ -67,21 +68,57 @@ async function transitionStatus(projectId, newStatus, user, comment = null) {
 
     // 5. If transitioning to CONFLICT_ANALYSIS, run conflict detection
     if (newStatus === 'CONFLICT_ANALYSIS') {
-      try {
-        const conflicts = await detectConflicts(projectId);
-        if (conflicts.length > 0) {
-          await saveConflicts(conflicts, transaction);
-          // Notify about conflicts
-          for (const c of conflicts) {
-            await notificationService.notifyConflictDetected(project, c, transaction);
-          }
-        }
-      } catch (e) {
-        console.error('Conflict detection error (non-fatal):', e.message);
-      }
+      await checkForConflicts(project, transaction);
     }
 
     return project.toJSON();
+  };
+
+  return outerTransaction ? run(outerTransaction) : sequelize.transaction(run);
+}
+
+/**
+ * Approve or reject a project that is waiting for a decision.
+ * The approval row is locked, so of two decisions at once only the first counts.
+ *
+ * @param {'APPROVED'|'REJECTED'} decision
+ * @returns {{ approval: object, project: object }}
+ */
+async function decideApproval(projectId, decision, user, comment) {
+  return sequelize.transaction(async (transaction) => {
+    const approval = await Approval.findOne({
+      where: { project_id: projectId },
+      lock: transaction.LOCK.UPDATE,
+      transaction,
+    });
+    if (!approval) {
+      const err = new Error('Approval not found');
+      err.statusCode = 404;
+      throw err;
+    }
+    if (approval.status !== 'PENDING') {
+      const err = new Error(`This project has already been ${approval.status.toLowerCase()}.`);
+      err.statusCode = 409;
+      throw err;
+    }
+
+    approval.status = decision;
+    approval.reviewed_by = user.id;
+    approval.reviewed_at = new Date();
+    approval.comment = comment || null;
+    await approval.save({ transaction });
+
+    const project = await transitionStatus(projectId, decision, user, comment, transaction);
+
+    await AuditLog.create({
+      user_id: user.id,
+      action: `PROJECT_${decision}`,
+      target_type: 'project',
+      target_id: projectId,
+      details: decision === 'REJECTED' ? `Rejected ${project.name}: ${comment}` : `Approved ${project.name}`,
+    }, { transaction });
+
+    return { approval, project };
   });
 }
 
@@ -101,4 +138,4 @@ function getActionLabel(status) {
   return labels[status] || status;
 }
 
-module.exports = { transitionStatus };
+module.exports = { transitionStatus, decideApproval };

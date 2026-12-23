@@ -5,14 +5,14 @@ import { ROUTES } from './routeConfig.js';
 /**
  * Role-based route guard.
  * Wraps a page component and checks that the current user
- * has the required permission action.
+ * has the required permission action. Given an array, any one of them is enough.
  */
 export default function RoleBasedRoute({ children, requiredAction }) {
   const { user, hasPermission } = useAuth();
 
   if (!requiredAction) return children;
 
-  if (!user || !hasPermission(requiredAction)) {
+  if (!user || ![requiredAction].flat().some(action => hasPermission(action))) {
     return <Navigate to={ROUTES.UNAUTHORIZED} replace />;
   }
 

@@ -36,10 +36,10 @@ async function getCompletionRate() {
  */
 async function getConflictTrend(department = null) {
   const options = {
-    replacements: { dept: department ? JSON.stringify([department]) : null },
+    replacements: { dept: department === null ? null : JSON.stringify([department]) },
     type: Sequelize.QueryTypes.SELECT,
   };
-  const scope = department ? 'c.departments_involved @> :dept::jsonb' : 'TRUE';
+  const scope = department === null ? 'TRUE' : 'c.departments_involved @> :dept::jsonb';
 
   const trend = await sequelize.query(`
     SELECT

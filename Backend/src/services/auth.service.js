@@ -1,7 +1,7 @@
 const bcrypt = require('bcrypt');
 const { User, AuditLog } = require('../models');
 const { signToken } = require('../utils/tokenUtils');
-const { ACCOUNT_STATUS } = require('../config/constants');
+const { ROLES, ACCOUNT_STATUS } = require('../config/constants');
 
 /**
  * Register a new user.
@@ -16,14 +16,15 @@ async function register(data) {
   }
 
   const password_hash = await bcrypt.hash(data.password, 10);
-  const status = data.role === 'public_viewer' ? ACCOUNT_STATUS.ACTIVE : ACCOUNT_STATUS.PENDING_APPROVAL;
+  const isCitizen = data.accountType === 'citizen';
+  const status = isCitizen ? ACCOUNT_STATUS.ACTIVE : ACCOUNT_STATUS.PENDING_APPROVAL;
 
   const user = await User.create({
     name: data.name,
     email: data.email,
     password_hash,
-    role: data.role,
-    department: data.department || null,
+    role: isCitizen ? ROLES.PUBLIC_VIEWER : data.role,
+    department: isCitizen ? null : data.department,
     status,
     designation: data.designation || '',
     phone: data.phone || '',

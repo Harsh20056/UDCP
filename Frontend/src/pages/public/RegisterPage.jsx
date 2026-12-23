@@ -77,8 +77,8 @@ export default function RegisterPage() {
         name,
         email,
         password,
-        role: tab === 'citizen' ? 'public_viewer' : role,
-        department: tab === 'citizen' ? null : department,
+        accountType: tab,
+        ...(tab === 'staff' && { role, department }),
       });
 
       if (tab === 'citizen') {
@@ -256,11 +256,12 @@ export default function RegisterPage() {
                   {/* Department (Staff only) */}
                   {tab === 'staff' && (
                     <div>
-                      <label className="block text-sm font-semibold text-slate-700 dark:text-slate-350 mb-1.5">
+                      <label className="block text-sm font-semibold text-slate-700 dark:text-slate-350 mb-1.5" htmlFor="reg-department">
                         Department
                       </label>
                       <div className="relative">
                         <select
+                          id="reg-department"
                           value={department}
                           onChange={e => setDepartment(e.target.value)}
                           required
@@ -269,6 +270,29 @@ export default function RegisterPage() {
                           <option value="">Select your department</option>
                           {DEPARTMENT_LIST.map(dept => (
                             <option key={dept} value={dept}>{dept}</option>
+                          ))}
+                        </select>
+                        <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Role (Staff only) */}
+                  {tab === 'staff' && (
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 dark:text-slate-350 mb-1.5" htmlFor="reg-role">
+                        Role
+                      </label>
+                      <div className="relative">
+                        <select
+                          id="reg-role"
+                          value={role}
+                          onChange={e => setRole(e.target.value)}
+                          required
+                          className="w-full pl-3 pr-10 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all appearance-none cursor-pointer"
+                        >
+                          {STAFF_ROLES.map(r => (
+                            <option key={r.value} value={r.value}>{r.label}</option>
                           ))}
                         </select>
                         <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -298,6 +322,32 @@ export default function RegisterPage() {
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-slate-400 transition-colors focus:outline-none"
                       >
                         {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Confirm password */}
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-350 mb-1.5" htmlFor="reg-confirm-password">
+                      Confirm Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <input
+                        id="reg-confirm-password"
+                        type={showConfirmPw ? 'text' : 'password'}
+                        placeholder="••••••••"
+                        value={confirmPw}
+                        onChange={e => setConfirmPw(e.target.value)}
+                        required
+                        className="w-full pl-9 pr-10 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPw(!showConfirmPw)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-slate-400 transition-colors focus:outline-none"
+                      >
+                        {showConfirmPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
                   </div>

@@ -1,19 +1,22 @@
 const { z } = require('zod');
-const { ROLE_VALUES, DEPARTMENT_VALUES } = require('../config/constants');
+const { ROLES, DEPARTMENT_VALUES } = require('../config/constants');
+
+// Stored in lowercase so one address cannot be registered twice
+const email = z.string().trim().toLowerCase().email();
 
 const registerCitizenSchema = z.object({
   name: z.string().min(2).max(100),
-  email: z.string().email(),
+  email,
   password: z.string().min(6),
   accountType: z.literal('citizen'),
 });
 
 const registerStaffSchema = z.object({
   name: z.string().min(2).max(100),
-  email: z.string().email(),
+  email,
   password: z.string().min(6),
   accountType: z.literal('staff'),
-  role: z.enum(ROLE_VALUES.filter(r => r !== 'admin')), // staff cannot self-assign admin
+  role: z.enum([ROLES.DEPARTMENT_PLANNER, ROLES.APPROVER, ROLES.FIELD_ENGINEER]),
   department: z.enum(DEPARTMENT_VALUES),
   phone: z.string().optional(),
 });
@@ -24,12 +27,12 @@ const registerSchema = z.discriminatedUnion('accountType', [
 ]);
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email,
   password: z.string().min(1),
 });
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email(),
+  email,
 });
 
 const resetPasswordSchema = z.object({

@@ -24,7 +24,7 @@ export default function CitizenProjectDetailsPage() {
       setLoading(true);
       setError(null);
       
-      const res = await axiosInstance.get(ENDPOINTS.PROJECT(id));
+      const res = await axiosInstance.get(ENDPOINTS.CITIZEN_PROJECT(id));
       setProject(res.data);
     } catch (err) {
       setError('This project information could not be found. It may be private or not registered.');

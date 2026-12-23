@@ -1,4 +1,5 @@
 const { Notification, CommunicationLog } = require('../models');
+const { canSeeNotification } = require('../utils/access');
 
 // Socket.io instance — set from server.js
 let io = null;
@@ -10,13 +11,12 @@ function setIO(ioInstance) { io = ioInstance; }
 async function createNotification(data, transaction = null) {
   const notif = await Notification.create(data, { transaction });
 
-  // Emit via Socket.io if available
+  // Push to the connected users allowed to see it
   if (io) {
-    if (data.user_id) {
-      io.to(data.user_id).emit('notification:new', notif.toJSON());
-    } else if (data.recipient_roles && data.recipient_roles.length) {
-      // Broadcast to all — clients filter by role
-      io.emit('notification:new', notif.toJSON());
+    for (const socket of io.sockets.sockets.values()) {
+      if (canSeeNotification(socket.user, notif)) {
+        socket.emit('notification:new', notif.toJSON());
+      }
     }
   }
 
@@ -78,15 +78,17 @@ async function notifyStatusChange(project, fromStatus, toStatus, user, transacti
 }
 
 /**
- * Notify about a detected conflict.
+ * Notify the departments involved about a saved conflict.
  */
 async function notifyConflictDetected(project, conflict, transaction) {
   const notif = await createNotification({
     type: 'CONFLICT_DETECTED',
-    title: `Conflict Detected: ${conflict.roadName || project.name}`,
-    message: `A ${conflict.riskLevel} risk conflict (score: ${conflict.conflictScore}/100) has been detected involving ${conflict.departmentsInvolved.join(', ')}.`,
+    title: `Conflict Detected: ${project.name}`,
+    message: `A ${conflict.risk_level} risk conflict (score: ${conflict.conflict_score}/100) has been detected involving ${conflict.departments_involved.join(', ')}.`,
     related_project_id: project.id,
+    related_conflict_id: conflict.id,
     recipient_roles: ['admin', 'approver', 'department_planner'],
+    recipient_departments: conflict.departments_involved,
     is_read: false,
   }, transaction);
 
@@ -94,8 +96,8 @@ async function notifyConflictDetected(project, conflict, transaction) {
   await createCommunicationLog({
     channel: 'EMAIL',
     recipient: 'notifications@udcp.gov',
-    subject: `[UDCP Alert] Conflict Detected — ${conflict.roadName || 'Unknown'}`,
-    body: `A ${conflict.riskLevel} risk scheduling conflict (Score: ${conflict.conflictScore}/100) has been detected. Departments involved: ${conflict.departmentsInvolved.join(', ')}.`,
+    subject: `[UDCP Alert] Conflict Detected — ${conflict.road_name || project.name}`,
+    body: `A ${conflict.risk_level} risk scheduling conflict (Score: ${conflict.conflict_score}/100) has been detected. Departments involved: ${conflict.departments_involved.join(', ')}.`,
     related_notification_id: notif.id,
   }, transaction);
 

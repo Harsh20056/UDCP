@@ -334,6 +334,13 @@ export function setupMockAdapter() {
     return [201, newProject];
   });
 
+  // GET /citizen/projects/:id (before /projects/:id, whose pattern also matches it)
+  mock.onGet(/\/citizen\/projects\/PRJ-[\w-]+$/).reply((config) => {
+    const project = projects.find(p => p.id === config.url.split('/').pop());
+    const isPublic = project && ['IN_PROGRESS', 'SCHEDULED', 'APPROVED', 'COMPLETED'].includes(project.status);
+    return isPublic ? [200, project] : [404, { message: 'Project not found' }];
+  });
+
   // GET /projects/:id
   mock.onGet(/\/projects\/PRJ-[\w-]+$/).reply((config) => {
     const id = config.url.split('/').pop();

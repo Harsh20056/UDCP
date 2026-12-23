@@ -1,18 +1,21 @@
 const { verifyToken } = require('../utils/tokenUtils');
+const { User } = require('../models');
 
 /**
  * Set up Socket.io connection handling.
- * On connect, authenticates via JWT and joins a room by user.id.
+ * On connect, authenticates via JWT and loads the user, whose role and department
+ * decide which notifications they are sent.
  */
 function setupNotificationSocket(io) {
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     const token = socket.handshake.auth?.token;
     if (!token) return next(new Error('Authentication required'));
 
     try {
       const decoded = verifyToken(token);
-      socket.userId = decoded.userId;
-      socket.userRole = decoded.role;
+      const user = await User.findByPk(decoded.userId, { attributes: ['id', 'role', 'department', 'status'] });
+      if (!user || user.status !== 'ACTIVE') return next(new Error('Account not active'));
+      socket.user = user.toJSON();
       next();
     } catch (err) {
       next(new Error('Invalid token'));
@@ -20,18 +23,10 @@ function setupNotificationSocket(io) {
   });
 
   io.on('connection', (socket) => {
-    console.log(`[Socket] User ${socket.userId} connected`);
-
-    // Join personal room for targeted notifications
-    socket.join(socket.userId);
-
-    // Join role-based room
-    if (socket.userRole) {
-      socket.join(`role:${socket.userRole}`);
-    }
+    console.log(`[Socket] User ${socket.user.id} connected`);
 
     socket.on('disconnect', () => {
-      console.log(`[Socket] User ${socket.userId} disconnected`);
+      console.log(`[Socket] User ${socket.user.id} disconnected`);
     });
   });
 }

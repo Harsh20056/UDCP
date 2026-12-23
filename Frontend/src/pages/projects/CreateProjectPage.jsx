@@ -23,8 +23,8 @@ export default function CreateProjectPage() {
     startDate: '',
     endDate: '',
     locationName: '',
-    lat: 23.2599,
-    lng: 77.4126
+    lat: '',
+    lng: ''
   };
 
   const handleSubmit = async (data) => {

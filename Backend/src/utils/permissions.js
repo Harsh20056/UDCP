@@ -36,6 +36,8 @@ const PERMISSIONS = {
   // Notifications
   'notification:view':           [ROLES.ADMIN, ROLES.DEPARTMENT_PLANNER, ROLES.APPROVER, ROLES.FIELD_ENGINEER],
 
+  'commslog:view':               [ROLES.ADMIN, ROLES.APPROVER],
+
   // Analytics
   'analytics:view:full':         [ROLES.ADMIN, ROLES.APPROVER],
   'analytics:view:dept':         [ROLES.DEPARTMENT_PLANNER],
@@ -69,10 +71,18 @@ function can(user, action, context = {}) {
   if (!allowed.includes(user.role)) return false;
 
   // Context-aware checks
+  if (action === 'project:create' && context.department) {
+    if (user.role === ROLES.DEPARTMENT_PLANNER) {
+      return context.department === user.department;
+    }
+  }
+
   if (action === 'project:edit' && context.project) {
     if (user.role === ROLES.DEPARTMENT_PLANNER) {
       return (
         context.project.department === user.department &&
+        // context.department is the one being saved: they cannot move it elsewhere
+        [undefined, user.department].includes(context.department) &&
         !['APPROVED', 'SCHEDULED', 'IN_PROGRESS', 'COMPLETED'].includes(context.project.status)
       );
     }

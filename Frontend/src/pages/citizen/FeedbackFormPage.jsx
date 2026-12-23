@@ -72,7 +72,7 @@ export default function FeedbackFormPage() {
 
       setSubmitted(true);
     } catch (err) {
-      setErrorMsg('Failed to submit feedback. Please try again.');
+      setErrorMsg(err?.response?.data?.message || 'Failed to submit feedback. Please try again.');
     } finally {
       setSubmitting(false);
     }

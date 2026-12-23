@@ -16,6 +16,8 @@ import StatusBadge from '../../components/common/StatusBadge.jsx';
 
 const MIN_REJECT_REASON = 10; // the server enforces the same minimum
 
+const serverMessage = (err, fallback) => err.response?.data?.error?.message || err.response?.data?.message || fallback;
+
 export default function ApprovalsPage() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
@@ -28,7 +30,7 @@ export default function ApprovalsPage() {
   
   // Local state for comments input (keyed by approval.id)
   const [reviewerNotes, setReviewerNotes] = useState({});
-  // Problem with the rejection reason (keyed by approval.id)
+  // Problem with the decision or its reason (keyed by approval.id)
   const [noteErrors, setNoteErrors] = useState({});
   // Track action loadings
   const [submittingId, setSubmittingId] = useState(null);
@@ -95,7 +97,7 @@ export default function ApprovalsPage() {
       // Clear note
       setReviewerNotes(prev => ({ ...prev, [approval.id]: '' }));
     } catch (err) {
-      alert('Approval request failed. Please try again.');
+      setNoteErrors(prev => ({ ...prev, [approval.id]: serverMessage(err, 'Could not approve the project. Please try again.') }));
     } finally {
       setSubmittingId(null);
     }
@@ -147,7 +149,7 @@ export default function ApprovalsPage() {
       // Clear note
       setReviewerNotes(prev => ({ ...prev, [approval.id]: '' }));
     } catch (err) {
-      setNoteError(err.response?.data?.error?.message || err.response?.data?.message || 'Could not reject the project. Please try again.');
+      setNoteError(serverMessage(err, 'Could not reject the project. Please try again.'));
     } finally {
       setSubmittingId(null);
     }

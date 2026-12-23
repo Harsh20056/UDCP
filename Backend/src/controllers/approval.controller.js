@@ -1,5 +1,5 @@
-const { Approval, Project, ProjectTimeline, User, AuditLog } = require('../models');
-const { transitionStatus } = require('../services/workflow.service');
+const { Approval, Project, ProjectTimeline, User } = require('../models');
+const { decideApproval } = require('../services/workflow.service');
 
 async function list(req, res, next) {
   try {
@@ -62,163 +62,48 @@ async function list(req, res, next) {
   }
 }
 
-async function approve(req, res, next) {
-  try {
-    const { projectId } = req.params;
-    const { comment } = req.body || {};
-
-    const approval = await Approval.findOne({ where: { project_id: projectId } });
-    if (!approval) {
-      // Create approval if it doesn't exist
-      return res.status(404).json({ message: 'Approval not found' });
-    }
-
-    const project = await Project.findByPk(projectId);
-    if (!project) return res.status(404).json({ message: 'Project not found' });
-
-    // Update approval record
-    approval.status = 'APPROVED';
-    approval.reviewed_by = req.user.id;
-    approval.reviewed_at = new Date();
-    approval.comment = comment || null;
-    await approval.save();
-
-    // Transition project status using workflow service
+function decide(decision) {
+  return async (req, res, next) => {
     try {
-      await transitionStatus(projectId, 'APPROVED', req.user, comment);
-    } catch (e) {
-      // If transition fails (e.g., not in UNDER_REVIEW), just update the project directly
-      project.status = 'APPROVED';
-      project.updated_at = new Date();
-      await project.save();
+      const { projectId } = req.params;
+      const { approval, project } = await decideApproval(projectId, decision, req.user, req.body.comment);
 
-      // transitionStatus adds this entry itself when it succeeds
-      await ProjectTimeline.create({
-        project_id: projectId,
-        stage: 'APPROVED',
-        actor: req.user.name,
-        action: 'Approved',
-        comment,
-        changed_by_id: req.user.id,
+      const history = await ProjectTimeline.findAll({
+        where: { project_id: projectId },
+        order: [['created_at', 'ASC']],
+        raw: true,
       });
+
+      // Return approval shape matching frontend mock
+      return res.json({
+        id: approval.id,
+        projectId: approval.project_id,
+        projectName: project.name,
+        department: project.department,
+        status: decision,
+        priority: project.priority,
+        submittedBy: approval.submitted_by,
+        submittedAt: approval.submitted_at,
+        reviewedBy: req.user.id,
+        reviewedAt: approval.reviewed_at,
+        comment: approval.comment,
+        currentStage: decision,
+        history: history.map(h => ({
+          stage: h.stage,
+          actor: h.actor,
+          action: h.action,
+          timestamp: h.created_at,
+          comment: h.comment,
+        })),
+      });
+    } catch (err) {
+      next(err);
     }
-
-    await AuditLog.create({
-      user_id: req.user.id,
-      action: 'PROJECT_APPROVED',
-      target_type: 'project',
-      target_id: projectId,
-      details: `Approved ${project.name}`,
-    });
-
-    // Return approval shape matching frontend mock
-    const history = await ProjectTimeline.findAll({
-      where: { project_id: projectId },
-      order: [['created_at', 'ASC']],
-      raw: true,
-    });
-
-    return res.json({
-      id: approval.id,
-      projectId: approval.project_id,
-      projectName: project.name,
-      department: project.department,
-      status: 'APPROVED',
-      priority: project.priority,
-      submittedBy: approval.submitted_by,
-      submittedAt: approval.submitted_at,
-      reviewedBy: req.user.id,
-      reviewedAt: approval.reviewed_at,
-      comment: approval.comment,
-      currentStage: 'APPROVED',
-      history: history.map(h => ({
-        stage: h.stage,
-        actor: h.actor,
-        action: h.action,
-        timestamp: h.created_at,
-        comment: h.comment,
-      })),
-    });
-  } catch (err) {
-    next(err);
-  }
+  };
 }
 
-async function reject(req, res, next) {
-  try {
-    const { projectId } = req.params;
-    const { comment } = req.body || {};
-
-    const approval = await Approval.findOne({ where: { project_id: projectId } });
-    if (!approval) return res.status(404).json({ message: 'Approval not found' });
-
-    const project = await Project.findByPk(projectId);
-    if (!project) return res.status(404).json({ message: 'Project not found' });
-
-    approval.status = 'REJECTED';
-    approval.reviewed_by = req.user.id;
-    approval.reviewed_at = new Date();
-    approval.comment = comment || null;
-    await approval.save();
-
-    // Transition project status
-    try {
-      await transitionStatus(projectId, 'REJECTED', req.user, comment);
-    } catch (e) {
-      project.status = 'REJECTED';
-      project.updated_at = new Date();
-      await project.save();
-
-      // transitionStatus adds this entry itself when it succeeds
-      await ProjectTimeline.create({
-        project_id: projectId,
-        stage: 'REJECTED',
-        actor: req.user.name,
-        action: 'Rejected',
-        comment,
-        changed_by_id: req.user.id,
-      });
-    }
-
-    await AuditLog.create({
-      user_id: req.user.id,
-      action: 'PROJECT_REJECTED',
-      target_type: 'project',
-      target_id: projectId,
-      details: `Rejected ${project.name}: ${comment || ''}`,
-    });
-
-    const history = await ProjectTimeline.findAll({
-      where: { project_id: projectId },
-      order: [['created_at', 'ASC']],
-      raw: true,
-    });
-
-    return res.json({
-      id: approval.id,
-      projectId: approval.project_id,
-      projectName: project.name,
-      department: project.department,
-      status: 'REJECTED',
-      priority: project.priority,
-      submittedBy: approval.submitted_by,
-      submittedAt: approval.submitted_at,
-      reviewedBy: req.user.id,
-      reviewedAt: approval.reviewed_at,
-      comment: approval.comment,
-      currentStage: 'REJECTED',
-      history: history.map(h => ({
-        stage: h.stage,
-        actor: h.actor,
-        action: h.action,
-        timestamp: h.created_at,
-        comment: h.comment,
-      })),
-    });
-  } catch (err) {
-    next(err);
-  }
-}
+const approve = decide('APPROVED');
+const reject = decide('REJECTED');
 
 async function getHistory(req, res, next) {
   try {

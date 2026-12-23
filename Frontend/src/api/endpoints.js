@@ -47,5 +47,6 @@ export const ENDPOINTS = {
   // Citizen
   CITIZEN_STATS:         '/citizen/stats',
   CITIZEN_PROJECTS:      '/citizen/projects',
+  CITIZEN_PROJECT:       (id) => `/citizen/projects/${id}`,
   CITIZEN_FEEDBACK:      '/citizen/feedback',
 };

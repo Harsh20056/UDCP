@@ -7,6 +7,10 @@ const errorHandler = require('./middlewares/errorHandler');
 
 const app = express();
 
+// Number of proxies in front of the app, so req.ip is the visitor and not the proxy.
+// Leave unset when there is none: visitors could then fake their address.
+app.set('trust proxy', Number(process.env.TRUST_PROXY) || false);
+
 // ─── Global Middleware ──────────────────────────────────────────────────────
 app.use(helmet());
 app.use(cors({

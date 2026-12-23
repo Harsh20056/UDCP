@@ -1,0 +1,47 @@
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+
+const MINUTE = 60 * 1000;
+
+// Counts are kept in memory: they reset on restart and are not shared between servers.
+function limiter(limit, windowMs, options = {}) {
+  return rateLimit({
+    limit,
+    windowMs,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (req, res) => {
+      const minutes = Math.max(1, Math.ceil((req.rateLimit.resetTime - Date.now()) / MINUTE));
+      res.status(429).json({
+        message: `Too many attempts. Please try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
+      });
+    },
+    ...options,
+  });
+}
+
+// Only wrong passwords (401) count towards the login limits
+const failedLoginsOnly = {
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (req, res) => res.statusCode !== 401,
+};
+
+const loginIpLimiter = limiter(50, 15 * MINUTE, failedLoginsOnly);
+
+// Keyed by address and email, so one visitor cannot lock an account for everyone.
+// Must run after validate(loginSchema), which guarantees email is a string.
+const loginAccountLimiter = limiter(10, 15 * MINUTE, {
+  ...failedLoginsOnly,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${req.body.email.toLowerCase()}`,
+});
+
+const registerLimiter = limiter(10, 60 * MINUTE);
+const passwordResetLimiter = limiter(5, 15 * MINUTE);
+const feedbackLimiter = limiter(10, 60 * MINUTE);
+
+module.exports = {
+  loginIpLimiter,
+  loginAccountLimiter,
+  registerLimiter,
+  passwordResetLimiter,
+  feedbackLimiter,
+};
