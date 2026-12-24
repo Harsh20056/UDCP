@@ -8,4 +8,6 @@ export const ENV = {
   API_BASE_URL: import.meta.env.PROD
     ? '/api'
     : import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api',
+  // Google Analytics. Only on the live website, so that development is not counted.
+  GA_ID: import.meta.env.PROD ? (import.meta.env.VITE_GA_ID || '').trim() : '',
 };

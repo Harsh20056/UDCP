@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../routes/routeConfig.js';
+import { trackEvent } from '../../utils/analytics.js';
 import axiosInstance from '../../api/axiosInstance.js';
 import { ENDPOINTS } from '../../api/endpoints.js';
 import PageHeader from '../../components/common/PageHeader.jsx';
@@ -50,6 +51,7 @@ export default function CreateProjectPage() {
       };
       
       const res = await axiosInstance.post(ENDPOINTS.PROJECTS, payload);
+      trackEvent('project_created');
       const newProject = res.data;
       navigate(ROUTES.PROJECT_DETAILS(newProject.id));
     } catch (err) {

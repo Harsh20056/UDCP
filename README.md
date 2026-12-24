@@ -243,6 +243,7 @@ Run these in `Backend`:
 3. **Vercel:** in `Frontend/vercel.json`, replace `udcp-backend-h0k8.onrender.com` with your server's address, then deploy the `Frontend` folder. Vercel forwards `/api` to the server, which the login cookie needs.
 4. **Demo data (optional):** run `npm run seed` in `Backend` with `DATABASE_URL` set to the Neon string.
 5. **Check visitor addresses:** enter a wrong password on the live site, then open the activity log as admin. It must show your own address. If not, change `TRUST_PROXY` on Render, otherwise visitors share login limits.
+6. **Visit statistics (optional):** set `VITE_GA_ID` in Vercel to a Google Analytics ID (`G-...`). Visitors are asked first, and no names, emails or searches are sent.
 
 </details>
 

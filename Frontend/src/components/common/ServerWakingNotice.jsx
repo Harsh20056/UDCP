@@ -7,7 +7,7 @@ export default function ServerWakingNotice() {
   const waiting = useSyncExternalStore(slowRequests.subscribe, slowRequests.any);
 
   return (
-    <div role="status" className="fixed bottom-4 inset-x-4 z-[60] flex justify-center pointer-events-none">
+    <div role="status" className="empty:hidden">
       {waiting && (
         <div className="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 shadow-lg">
           <LoadingSpinner size="sm" />

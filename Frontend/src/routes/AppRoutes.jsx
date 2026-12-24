@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { ROUTES } from './routeConfig.js';
+import { trackPage } from '../utils/analytics.js';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import RoleBasedRoute from './RoleBasedRoute.jsx';
 
@@ -123,6 +124,12 @@ const router = createBrowserRouter([
   { path: ROUTES.UNAUTHORIZED, element: <UnauthorizedPage /> },
   { path: '*',                 element: <NotFoundPage /> },
 ]);
+
+// Count each page once it is shown, after any redirect
+trackPage(router.state.location.pathname);
+router.subscribe(({ location, navigation }) => {
+  if (navigation.state === 'idle') trackPage(location.pathname);
+});
 
 export default function AppRoutes() {
   return <RouterProvider router={router} />;

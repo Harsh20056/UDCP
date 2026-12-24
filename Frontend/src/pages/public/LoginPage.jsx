@@ -5,6 +5,7 @@ import {
   Mail, Lock, Eye, EyeOff, Building2, Shield,
   AlertCircle, CheckCircle, ChevronRight,
 } from 'lucide-react';
+import { trackEvent } from '../../utils/analytics.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { ROUTES } from '../../routes/routeConfig.js';
 import { DEMO_CREDENTIALS } from '../../config/demoCredentials.js';
@@ -50,6 +51,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const user = await login(email, password);
+      trackEvent('login', { method: user.role });
       if (user.status === 'PENDING_APPROVAL') {
         navigate(ROUTES.PENDING_APPROVAL, { replace: true });
       } else if (user.role === 'public_viewer') {

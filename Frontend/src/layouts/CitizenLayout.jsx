@@ -2,6 +2,7 @@ import { useContext } from 'react';
 import { Link } from 'react-router-dom';
 import PageOutlet from './components/PageOutlet.jsx';
 import { Building2, Phone, Mail, Sun, Moon } from 'lucide-react';
+import { AnalyticsChoiceLink } from '../components/common/AnalyticsChoice.jsx';
 import { ROUTES } from '../routes/routeConfig.js';
 import { ThemeContext } from '../context/ThemeContext.jsx';
 
@@ -58,6 +59,7 @@ export default function CitizenLayout() {
             © 2026 Bhopal Municipal Corporation — UDCP (Unified Department Coordination Platform)
           </p>
           <p className="text-xs text-slate-400 mt-1">For emergencies, call 112. For civic queries: <a href="tel:0755-2441400" className="text-primary">0755-2441400</a></p>
+          <AnalyticsChoiceLink className="text-xs text-slate-500 dark:text-slate-400 underline mt-1" />
         </div>
       </footer>
     </div>

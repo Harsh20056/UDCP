@@ -10,6 +10,7 @@ import {
 import { ThemeContext } from '../../context/ThemeContext.jsx';
 import axiosInstance from '../../api/axiosInstance.js';
 import { ENDPOINTS } from '../../api/endpoints.js';
+import { AnalyticsChoiceLink } from '../../components/common/AnalyticsChoice.jsx';
 import { ROUTES } from '../../routes/routeConfig.js';
 
 // ── GIS Map Illustration (SVG, matches the reference) ──────────────────────
@@ -771,6 +772,7 @@ export default function LandingPage() {
             <div>
               © 2026 BMC. All Rights Reserved.
             </div>
+            <AnalyticsChoiceLink className="underline hover:text-white" />
           </div>
         </div>
       </footer>
