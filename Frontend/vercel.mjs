@@ -7,7 +7,8 @@ function setting(name, isValid, hint) {
 }
 
 const backend = setting('BACKEND_URL', (v) => /^https:\/\/[^/\s]+\/?$/.test(v), 'the server\'s address, such as https://your-server.onrender.com').replace(/\/$/, '');
-const proxyKey = setting('PROXY_KEY', (v) => /^[\w-]{32,}$/.test(v), 'at least 32 letters and digits, the same as on the server');
+// Only checked here. Vercel fills in $PROXY_KEY below itself, so the key is never written to the build.
+setting('PROXY_KEY', (v) => /^[\w-]{32,}$/.test(v), 'at least 32 letters and digits, the same as on the server');
 
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -47,7 +48,7 @@ export const config = {
       src: '/api/(.*)',
       dest: `${backend}/api/$1`,
       // Tells the server that the request came through the website (Backend/src/middlewares/fromWebsite.js)
-      transforms: [{ type: 'request.headers', op: 'set', target: { key: 'x-proxy-key' }, args: proxyKey }],
+      transforms: [{ type: 'request.headers', op: 'set', target: { key: 'x-proxy-key' }, args: '$PROXY_KEY', env: ['PROXY_KEY'] }],
     },
     // Files that exist, then the app for every other page. A missing asset stays a 404.
     { handle: 'filesystem' },
