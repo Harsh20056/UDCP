@@ -215,6 +215,9 @@ export default function RegisterPage() {
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2">
+                    This is a public demo, so any visitor can log in as admin and see your name. Your email and phone number are partly hidden.
+                  </p>
                   {/* Name */}
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 dark:text-slate-350 mb-1.5" htmlFor="reg-name">

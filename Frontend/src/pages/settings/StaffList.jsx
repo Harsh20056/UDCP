@@ -85,8 +85,8 @@ export default function StaffList({ refreshKey }) {
       <div className="flex flex-col sm:flex-row gap-3">
         <input
           type="search"
-          aria-label="Search by name or email"
-          placeholder="Search by name or email"
+          aria-label="Search by name"
+          placeholder="Search by name"
           maxLength={100}
           value={search}
           onChange={(e) => setSearch(e.target.value)}

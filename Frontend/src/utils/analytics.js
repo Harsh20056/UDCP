@@ -33,12 +33,21 @@ function sendPage() {
   gtag('event', 'page_view');
 }
 
+// The page before this one, without its search words and record ids
+function previousSite() {
+  try {
+    return `${new URL(document.referrer).origin}/`;
+  } catch {
+    return '';
+  }
+}
+
 function start() {
   window[`ga-disable-${ENV.GA_ID}`] = false;
   if (!started) {
     started = true;
     gtag('js', new Date());
-    gtag('set', { page_location: window.location.origin + (currentPath ?? '/') });
+    gtag('set', { page_location: window.location.origin + (currentPath ?? '/'), page_referrer: previousSite() });
     gtag('config', ENV.GA_ID, {
       send_page_view: false,
       allow_google_signals: false,

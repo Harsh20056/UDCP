@@ -7,7 +7,7 @@ import { DEPARTMENT_LIST, PRIORITY_CONFIG, ROLES } from '../../config/constants.
 import { useAuth } from '../../hooks/useAuth.js';
 import LocationPicker from './LocationPicker.jsx';
 
-// The security policy (vercel.json) forbids generating code at runtime, which Zod does for speed.
+// The security policy (vercel.mjs) forbids generating code at runtime, which Zod does for speed.
 // Set here and not in main.jsx, so that Zod is only downloaded with this form.
 z.config({ jitless: true });
 

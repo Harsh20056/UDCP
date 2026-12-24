@@ -1,5 +1,6 @@
 const { Feedback, Project, User, AuditLog, sequelize } = require('../models');
 const { ROLES, PUBLIC_PROJECT_STATUSES, FEEDBACK_CATEGORIES } = require('../config/constants');
+const { maskEmail, maskPhone } = require('../utils/privacy');
 const { departmentScope } = require('../utils/access');
 const notificationService = require('./notification.service');
 
@@ -50,8 +51,8 @@ function format(f) {
     id: f.id,
     category: f.category,
     name: f.name,
-    email: f.email,
-    phone: f.phone,
+    email: maskEmail(f.email),
+    phone: maskPhone(f.phone),
     message: f.message,
     projectId: f.project?.id ?? null,
     projectName: f.project?.name ?? null,

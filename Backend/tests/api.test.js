@@ -197,3 +197,35 @@ test('staff can be managed, and passwords changed', async () => {
   expect(await change(find('admin@udcp.gov'), { status: 'DISABLED' }), 403);
   expect(await planner.post('/auth/password', { currentPassword: 'Staff@123', newPassword: 'cloud-table-19' }), 403);
 });
+
+test('only requests from the website are answered', async () => {
+  const direct = (address, headers) => fetch(`${server.base}${address}`, { headers }).then(r => r.status);
+  assert.equal(await direct('/health'), 200);
+  for (const address of ['/api/citizen/stats', '/api/socket.io/?EIO=4&transport=polling']) {
+    assert.equal(await direct(address), 403);
+    assert.equal(await direct(address, { 'x-proxy-key': 'wrong' }), 403);
+  }
+  expect(await people.guest.get('/citizen/stats'), 200);
+});
+
+test('contact details of visitors are partly hidden', async () => {
+  const { admin } = people;
+  const guest = visitor(server.base);
+  const secrets = ['private.person', '73129084', '127.0.0.1'];
+  const contact = { name: 'Private Visitor', email: 'private.person@example.com', phone: '7312908455' };
+
+  expect(await guest.post('/auth/register', { ...contact, accountType: 'staff', password: 'river-kite-82', role: 'approver', department: 'PWD' }), 201);
+  expect(await guest.login(contact.email, 'wrong'), 401);
+  expect(await guest.post('/citizen/feedback', { ...contact, message: 'Please call me' }), 201);
+
+  const pages = await Promise.all(['/users?limit=100', '/users/pending-staff', '/feedback', '/audit-logs'].map(a => admin.get(a)));
+  const seen = pages.map(page => JSON.stringify(expect(page, 200)));
+  seen.push(JSON.stringify(expect(await admin.post(`/users/${pages[1].body.find(u => u.name === contact.name).id}/approve`), 200)));
+  for (const text of seen) {
+    assert.ok(text.includes('p***@example.com'));
+    for (const secret of secrets) assert.ok(!text.includes(secret), secret);
+  }
+  // Searching must not confirm a hidden email either
+  for (const address of ['/users?search=private.p', '/audit-logs?user=private.p']) assert.equal((await admin.get(address)).body.total, 0);
+  assert.equal(expect(await guest.login(contact.email, 'river-kite-82'), 200).user.email, contact.email);
+});

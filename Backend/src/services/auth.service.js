@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const { randomBytes } = require('crypto');
 const { User, AuditLog } = require('../models');
 const { signToken } = require('../utils/tokenUtils');
+const { maskEmail, maskIp } = require('../utils/privacy');
 const { ROLES, ACCOUNT_STATUS } = require('../config/constants');
 
 const HASH_ROUNDS = 10;
@@ -44,7 +45,7 @@ function logFailedLogin(user, email, reason, ip) {
     user_id: user?.id ?? null,
     action: 'USER_LOGIN_FAILED',
     target_type: 'auth',
-    details: `Failed login for ${email.slice(0, 254)} from ${ip}: ${reason}`,
+    details: `Failed login for ${maskEmail(email)} from ${maskIp(ip)}: ${reason}`,
   });
 }
 

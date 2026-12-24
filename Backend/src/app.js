@@ -5,6 +5,7 @@ const morgan = require('morgan');
 const routes = require('./routes');
 const errorHandler = require('./middlewares/errorHandler');
 const sameOrigin = require('./middlewares/sameOrigin');
+const { fromWebsite } = require('./middlewares/fromWebsite');
 const env = require('./config/env');
 
 const app = express();
@@ -20,6 +21,7 @@ app.use(cors({
   credentials: true,
 }));
 app.use(morgan('dev'));
+app.use('/api', fromWebsite);
 app.use(sameOrigin);
 app.use(express.json({ limit: '100kb' }));
 

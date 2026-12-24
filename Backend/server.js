@@ -6,6 +6,7 @@ const app = require('./src/app');
 const env = require('./src/config/env');
 const { sequelize } = require('./src/models');
 const { setupNotificationSocket } = require('./src/sockets/notificationSocket');
+const { cameFromWebsite } = require('./src/middlewares/fromWebsite');
 const { setIO } = require('./src/services/notification.service');
 
 const PORT = process.env.PORT || 5000;
@@ -14,6 +15,7 @@ const PORT = process.env.PORT || 5000;
 const server = http.createServer(app);
 const io = new Server(server, {
   path: '/api/socket.io', // under /api, so Vercel forwards it with the rest
+  allowRequest: (req, done) => done(null, cameFromWebsite(req)),
   cors: {
     origin: env.CLIENT_URL,
     methods: ['GET', 'POST'],

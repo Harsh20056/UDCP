@@ -2,12 +2,19 @@ const bcrypt = require('bcrypt');
 const { Op, literal } = require('sequelize');
 const { User, AuditLog, sequelize } = require('../models');
 const { ROLES, ACCOUNT_STATUS, STAFF_ROLES } = require('../config/constants');
-const { isDemoAccount } = require('../config/demoAccounts');
+const { DEMO_EMAILS, isDemoAccount } = require('../config/demoAccounts');
+const { maskContact } = require('../utils/privacy');
 const { signToken } = require('../utils/tokenUtils');
 const { HASH_ROUNDS } = require('./auth.service');
 
 const refuse = (statusCode, message) => Object.assign(new Error(message), { statusCode });
 const endAllLogins = literal('token_version + 1');
+
+/** Someone else's account, as shown to admins. The demo accounts' emails are public anyway. */
+function forAdmin(user) {
+  const isDemo = isDemoAccount(user);
+  return { ...(isDemo ? user.toSafeJSON() : maskContact(user.toSafeJSON())), isDemo };
+}
 
 async function listUsers({ search, role, status, page, limit }) {
   const where = {};
@@ -16,7 +23,8 @@ async function listUsers({ search, role, status, page, limit }) {
   if (search) {
     // % and _ mean "anything" to the database, so look for them as plain characters
     const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
-    where[Op.or] = [{ name: { [Op.iLike]: pattern } }, { email: { [Op.iLike]: pattern } }];
+    // Hidden emails can't be searched: trying one letter after another would reveal them
+    where[Op.or] = [{ name: { [Op.iLike]: pattern } }, { email: { [Op.iLike]: pattern, [Op.in]: DEMO_EMAILS } }];
   }
 
   const { count, rows } = await User.findAndCountAll({
@@ -25,7 +33,7 @@ async function listUsers({ search, role, status, page, limit }) {
     limit,
     offset: (page - 1) * limit,
   });
-  return { data: rows.map(u => ({ ...u.toSafeJSON(), isDemo: isDemoAccount(u) })), total: count, page, limit };
+  return { data: rows.map(forAdmin), total: count, page, limit };
 }
 
 /**
@@ -46,7 +54,7 @@ async function updateUser(id, changes, admin) {
     }
 
     const changed = Object.keys(changes).filter(k => changes[k] !== undefined && changes[k] !== user[k]);
-    if (changed.length === 0) return user.toSafeJSON();
+    if (changed.length === 0) return forAdmin(user);
 
     const pick = () => Object.fromEntries(changed.map(k => [k, user[k]]));
     const before = pick();
@@ -65,7 +73,7 @@ async function updateUser(id, changes, admin) {
       after_state: after,
     }, { transaction });
 
-    return user.toSafeJSON();
+    return forAdmin(user);
   });
 }
 
@@ -102,4 +110,4 @@ async function changePassword(id, currentPassword, newPassword) {
   return signToken(user);
 }
 
-module.exports = { listUsers, updateUser, updateProfile, changePassword };
+module.exports = { forAdmin, listUsers, updateUser, updateProfile, changePassword };

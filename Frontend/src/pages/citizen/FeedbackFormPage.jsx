@@ -195,6 +195,10 @@ export default function FeedbackFormPage() {
           </div>
         </div>
 
+        <p className="text-xs text-slate-600 dark:text-slate-400 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2">
+          This is a public demo, so any visitor can log in as staff and read your name and message. Your email and phone number are partly hidden.
+        </p>
+
         {/* Contact Info optional fields */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800/60">
           <div className="space-y-1.5">

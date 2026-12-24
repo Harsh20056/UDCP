@@ -7,6 +7,7 @@ const env = require('../src/config/env');
 
 const ROOT = path.join(__dirname, '..');
 const SITE = 'http://localhost:5173';
+const PROXY_KEY = 'only-for-the-automatic-tests-0123456789';
 
 const freePort = () => new Promise((resolve, reject) => {
   const probe = net.createServer().once('error', reject).listen(0, () => {
@@ -29,7 +30,7 @@ async function startServer() {
   url.pathname = `/${name}`;
   const port = await freePort();
   const childEnv = {
-    ...process.env, DATABASE_URL: url.toString(), PORT: port, CLIENT_URL: SITE, NODE_ENV: 'test', JWT_SECRET: env.JWT_SECRET,
+    ...process.env, DATABASE_URL: url.toString(), PORT: port, CLIENT_URL: SITE, NODE_ENV: 'test', JWT_SECRET: env.JWT_SECRET, PROXY_KEY,
   };
 
   let server;
@@ -69,7 +70,7 @@ function visitor(base) {
     async call(method, address, body) {
       const res = await fetch(`${base}/api${address}`, {
         method,
-        headers: { Origin: SITE, Cookie: me.cookie, ...(body && { 'Content-Type': 'application/json' }) },
+        headers: { Origin: SITE, 'x-proxy-key': PROXY_KEY, Cookie: me.cookie, ...(body && { 'Content-Type': 'application/json' }) },
         body: body && JSON.stringify(body),
       });
       const cookie = res.headers.getSetCookie().find(c => c.startsWith('udcp_session='));

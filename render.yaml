@@ -21,7 +21,9 @@ services:
         value: 4
       - key: JWT_SECRET
         generateValue: true
-      # Render asks for these two when you set it up
+      # Render asks for these three when you set it up
+      - key: PROXY_KEY # any 32 or more letters and digits, the same as in Vercel
+        sync: false
       - key: CLIENT_URL # the website's address, such as https://your-app.vercel.app
         sync: false
       - key: DATABASE_URL # Neon's direct connection string (without "-pooler")

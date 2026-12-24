@@ -239,10 +239,10 @@ Run these in `Backend`:
 <summary><b>☁️ Deploying to Neon, Render and Vercel</b></summary>
 
 1. **Neon:** create a database in **Singapore** (the region `render.yaml` uses) and copy its **direct** connection string (turn connection pooling off, so the host has no `-pooler`). End it with `?sslmode=verify-full`.
-2. **Render:** create the server from `render.yaml` (New > Blueprint). Set `DATABASE_URL` to the Neon string and `CLIENT_URL` to the website's address. The tables are created during the build.
-3. **Vercel:** in `Frontend/vercel.json`, replace `udcp-backend-h0k8.onrender.com` with your server's address, then deploy the `Frontend` folder. Vercel forwards `/api` to the server, which the login cookie needs.
+2. **Render:** create the server from `render.yaml` (New > Blueprint). Set `DATABASE_URL` to the Neon string, `CLIENT_URL` to the website's address and `PROXY_KEY` to a random key of at least 32 letters and digits. The server only answers requests that carry this key. The tables are created during the build.
+3. **Vercel:** in the project's settings, add `BACKEND_URL` (the server's address) and `PROXY_KEY` (the same key as on Render), then deploy the `Frontend` folder. Vercel forwards `/api` to the server, which the login cookie needs.
 4. **Demo data (optional):** run `npm run seed` in `Backend` with `DATABASE_URL` set to the Neon string.
-5. **Check visitor addresses:** enter a wrong password on the live site, then open the activity log as admin. It must show your own address. If not, change `TRUST_PROXY` on Render, otherwise visitors share login limits.
+5. **Check visitor addresses:** enter a wrong password on the live site, then open the activity log as admin. It must show the first half of your own address. If not, change `TRUST_PROXY` on Render, otherwise visitors share login limits.
 6. **Visit statistics (optional):** set `VITE_GA_ID` in Vercel to a Google Analytics ID (`G-...`). Visitors are asked first, and no names, emails or searches are sent.
 
 </details>
@@ -268,7 +268,7 @@ UDCP/
 │       ├── config/          # Settings and constants
 │       └── utils/           # Small helpers
 ├── Frontend/
-│   ├── vercel.json          # Forwarding and security headers
+│   ├── vercel.mjs           # Forwarding and security headers
 │   └── src/
 │       ├── pages/           # One folder per section
 │       ├── components/      # Reusable parts

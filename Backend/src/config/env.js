@@ -27,10 +27,21 @@ function readJwtSecret() {
   return secret;
 }
 
+// The live server only answers requests that the website forwarded, which carry this key
+function readProxyKey() {
+  const key = (process.env.PROXY_KEY || '').trim();
+  if (key ? key.length < 32 : process.env.NODE_ENV === 'production') {
+    console.error('❌ PROXY_KEY is missing or shorter than 32 characters. Set the same key here and in Vercel. Make one with:\n  node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"');
+    process.exit(1);
+  }
+  return key;
+}
+
 const env = {
   PORT: parseInt(process.env.PORT, 10) || 5000,
   DATABASE_URL: process.env.DATABASE_URL,
   JWT_SECRET: readJwtSecret(),
+  PROXY_KEY: readProxyKey(),
   // Compared with the browser's Origin header, which never ends in a slash
   CLIENT_URL: (process.env.CLIENT_URL || 'http://localhost:5173').trim().replace(/\/+$/, ''),
   NODE_ENV: process.env.NODE_ENV || 'development',

@@ -7,7 +7,7 @@ async function getPendingStaff(req, res, next) {
       where: { status: 'PENDING_APPROVAL' },
     });
     // Match mock: returns flat array directly
-    return res.json(pending.map(u => u.toSafeJSON()));
+    return res.json(pending.map(userService.forAdmin));
   } catch (err) {
     next(err);
   }
@@ -39,7 +39,7 @@ function decideUser(status, action, verb) {
         details: `${verb} staff account for ${user.name}`,
       });
 
-      return res.json(user.toSafeJSON());
+      return res.json(userService.forAdmin(user));
     } catch (err) {
       next(err);
     }
